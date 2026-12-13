@@ -311,16 +311,17 @@ pub fn view(win: &Window) -> gtk::Widget {
     } else {
         slot.loading();
     }
+    let me_load: Rc<std::cell::RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(std::cell::RefCell::new(None));
     let load: Rc<dyn Fn()> = {
         let (slot, scroll, draw, note) = (slot.clone(), scroll.clone(), draw.clone(), note.clone());
+        let me_load = me_load.clone();
         let showing = std::cell::Cell::new(has_saved);
         let showing = Rc::new(showing);
         Rc::new(move || {
             let hide = prefs::load().hide_available;
             let recent_ok = session::can_any(&[perm::MANAGE_REQUESTS, perm::RECENT_VIEW]);
             let (slot, scroll, draw, note, showing) = (slot.clone(), scroll.clone(), draw.clone(), note.clone(), showing.clone());
-            let me = Rc::new(std::cell::RefCell::new(None::<Rc<dyn Fn()>>));
-            let _ = me;
+            let retry = me_load.borrow().clone();
             rt::spawn_local(async move {
                 let server = api::api().base();
                 let r = rt::run(async move {
@@ -343,7 +344,7 @@ pub fn view(win: &Window) -> gtk::Widget {
                         note.set_visible(true);
                         let _ = e;
                     }
-                    Err(e) => slot.error(&util::err_text(&e), None),
+                    Err(e) => slot.error(&util::err_text(&e), retry),
                 }
             });
         })
@@ -376,6 +377,7 @@ pub fn view(win: &Window) -> gtk::Widget {
             });
         })
     };
+    me_load.replace(Some(load.clone()));
     load();
     load_hero();
     win.add_refresher(load_hero.clone());

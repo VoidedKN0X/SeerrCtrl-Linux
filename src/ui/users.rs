@@ -595,6 +595,21 @@ fn import_users(plex: bool, done: Rc<dyn Fn()>) {
 
 // ---------- user settings ----------
 
+/// Chips that switch the pages of a stack (the tabs of the Android screen).
+fn stack_chips(stack: &adw::ViewStack) -> Vec<gtk::Widget> {
+    let mut opts = vec![];
+    let pages = stack.pages();
+    for i in 0..pages.n_items() {
+        if let Some(p) = pages.item(i).and_downcast::<adw::ViewStackPage>() {
+            opts.push((p.name().map(|n| n.to_string()).unwrap_or_default(), p.title().map(|n| n.to_string()).unwrap_or_default()));
+        }
+    }
+    let first = opts.first().map(|o| o.0.clone()).unwrap_or_default();
+    let refs: Vec<(&str, &str)> = opts.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let st = stack.clone();
+    util::radio_chips(&refs, &first, move |k| st.set_visible_child_name(&k))
+}
+
 pub fn user_settings(win: &Window, id: i64) -> adw::NavigationPage {
     let me = id == session::user_id();
     let stack = adw::ViewStack::new();
@@ -605,11 +620,7 @@ pub fn user_settings(win: &Window, id: i64) -> adw::NavigationPage {
         stack.add_titled(&permissions(id, me), Some("permissions"), t("Permissions"));
     }
     let col = util::vbox(0);
-    let bar = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).build();
-    let sw = gtk::ScrolledWindow::new();
-    sw.set_vscrollbar_policy(gtk::PolicyType::Never);
-    sw.set_child(Some(&bar));
-    col.append(&sw);
+    col.append(&util::chip_row(&stack_chips(&stack)));
     col.append(&stack);
     util::page(if me { t("Account settings") } else { t("User settings") }, &col).0
 }
@@ -671,6 +682,20 @@ fn general(_win: &Window, id: i64) -> gtk::Widget {
                 .choice("streamingRegion", rc)
                 .choice("originalLanguage", lc)
                 .order(&["username", "email", "discordId", "discoverRegion", "streamingRegion", "originalLanguage"]);
+            // The server leaves out fields a user never set; the web UI still offers them.
+            let mut main = main;
+            for k in ["discordId", "discoverRegion", "streamingRegion", "originalLanguage"] {
+                if main.get(k).is_none() {
+                    main[k] = json!("");
+                }
+            }
+            if session::media_server() == MediaServer::Plex {
+                for k in ["watchlistSyncMovies", "watchlistSyncTv"] {
+                    if main.get(k).is_none() {
+                        main[k] = json!(false);
+                    }
+                }
+            }
             let form = Form::new(main);
             let save = jsonform::save_button(&form, t("Save changes"));
             let f2 = form.clone();
@@ -828,10 +853,7 @@ fn notifications(id: i64) -> gtk::Widget {
                 }
                 tabs.add_titled(&b, Some(key), label);
             }
-            let sw = adw::ViewSwitcher::builder().stack(&tabs).policy(adw::ViewSwitcherPolicy::Wide).build();
-            let s = gtk::ScrolledWindow::new();
-            s.set_vscrollbar_policy(gtk::PolicyType::Never);
-            s.set_child(Some(&sw));
+            let s = util::chip_row(&stack_chips(&tabs));
             extra.append(&s);
             extra.append(&tabs);
         }

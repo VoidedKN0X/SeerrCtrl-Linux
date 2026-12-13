@@ -974,7 +974,8 @@ fn logs() -> adw::NavigationPage {
             }, move |v| {
                 let list = util::vbox(8);
                 util::margins(&list, 8, 16, 96);
-                let logs = js::arr(&v);
+                // Older servers answer with the list, newer ones with a page of it.
+                let logs = if v.is_array() { js::arr(&v) } else { v.a("results") };
                 for l in logs {
                     let lv = l.s("level").unwrap_or_else(|| "info".into());
                     let card = util::vbox(4);
