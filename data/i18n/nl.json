@@ -176,6 +176,7 @@
 "Couldn't reach your server. This is the Discover page saved on your phone.": "Je server kon niet bereikt worden. Dit is de Ontdekken-pagina die op je telefoon bewaard is.",
 "Couldn't read the server's certificate: {a0}": "Het certificaat van de server kon niet gelezen worden: {a0}",
 "Couldn't save the PIN. Try again.": "De pincode kon niet opgeslagen worden. Probeer opnieuw.",
+"Can't read the keyring. Unlock it and try again.": "De sleutelbos kan niet gelezen worden. Ontgrendel hem en probeer opnieuw.",
 "Couldn't save the file": "Het bestand kon niet opgeslagen worden",
 "Couldn't set up fingerprint unlock": "Ontgrendelen met vingerafdruk kon niet ingesteld worden",
 "Couldn't show the screen lock prompt": "De schermvergrendeling kon niet getoond worden",

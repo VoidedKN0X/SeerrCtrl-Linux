@@ -176,6 +176,7 @@
 "Couldn't reach your server. This is the Discover page saved on your phone.": "Dein Server ist nicht erreichbar. Das ist die auf deinem Smartphone gespeicherte Entdecken-Seite.",
 "Couldn't read the server's certificate: {a0}": "Zertifikat des Servers konnte nicht gelesen werden: {a0}",
 "Couldn't save the PIN. Try again.": "PIN konnte nicht gespeichert werden. Versuch es erneut.",
+"Can't read the keyring. Unlock it and try again.": "Der Schlüsselbund kann nicht gelesen werden. Entsperre ihn und versuche es erneut.",
 "Couldn't save the file": "Datei konnte nicht gespeichert werden",
 "Couldn't set up fingerprint unlock": "Entsperren per Fingerabdruck konnte nicht eingerichtet werden",
 "Couldn't show the screen lock prompt": "Displaysperre konnte nicht angezeigt werden",
