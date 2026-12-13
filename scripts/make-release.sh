@@ -1,0 +1,30 @@
+#!/bin/sh
+# Builds the phone release tarball: SeerrCtrl-Linux-<version>-aarch64-alpine.tar.gz
+# (seerrctrl, icon, desktop entry, install.sh).
+set -eu
+cd "$(dirname "$0")/.."
+V=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+sh scripts/build-phone.sh --release
+R=target/release-pkg/SeerrCtrl-Linux-$V-aarch64-alpine
+rm -rf "$R"; mkdir -p "$R"
+cp target/aarch64-unknown-linux-musl/release/seerrctrl "$R/"
+cp data/com.vknxworks.SeerrCtrl.desktop data/icons/com.vknxworks.SeerrCtrl.png LICENSE "$R/"
+cat > "$R/install.sh" <<'INST'
+#!/bin/sh
+# Installs SeerrCtrl for the current user (no root). Run on the phone:  sh install.sh
+# Needs: gtk4.0 libadwaita gnome-keyring
+#   sudo apk add gtk4.0 libadwaita gnome-keyring
+set -eu
+cd "$(dirname "$0")"
+mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/256x256/apps
+install -m 755 seerrctrl ~/.local/bin/
+sed "s#^Exec=seerrctrl#Exec=$HOME/.local/bin/seerrctrl#" com.vknxworks.SeerrCtrl.desktop > ~/.local/share/applications/com.vknxworks.SeerrCtrl.desktop
+install -m 644 com.vknxworks.SeerrCtrl.png ~/.local/share/icons/hicolor/256x256/apps/
+pkill -x seerrctrl 2>/dev/null || true
+xdg-mime default com.vknxworks.SeerrCtrl.desktop x-scheme-handler/seerrctrl 2>/dev/null || true
+echo "SeerrCtrl installed. Open it from the app grid."
+INST
+chmod +x "$R/install.sh"
+tar -czf "$R.tar.gz" -C target/release-pkg "$(basename "$R")"
+sha256sum "$R.tar.gz" | sed 's# .*/#  #' > "$R.tar.gz.sha256"
+echo "$R.tar.gz"

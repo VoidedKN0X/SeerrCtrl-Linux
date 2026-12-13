@@ -1,0 +1,120 @@
+# SeerrCtrl for Linux phones
+
+A native GTK4/libadwaita version of [SeerrCtrl](https://github.com/VoidedKN0X/SeerrCtrl), the app
+for [Seerr](https://github.com/seerr-team/seerr) (and the older Jellyseerr and Overseerr), for
+Linux phones (postmarketOS/Alpine, Phosh). Discover, request and manage movies and series on your
+self-hosted server, with everything the web UI can do. Written in Rust against Seerr's REST API,
+with the Ctrl series look of the Android app. No Android runtime, no emulation, no web view.
+
+Part of the Ctrl series by VKNXWorks.
+
+## Install on your phone (postmarketOS / Alpine, aarch64)
+
+Download `SeerrCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
+[latest release](https://github.com/VoidedKN0X/SeerrCtrl-Linux/releases/latest), then on the phone:
+
+```sh
+sudo apk add gtk4.0 libadwaita gnome-keyring
+tar xzf SeerrCtrl-Linux-*-aarch64-alpine.tar.gz && cd SeerrCtrl-Linux-*-aarch64-alpine
+sh install.sh
+```
+
+It installs into your own `~/.local` (no root): the app, its icon and its app-grid entry.
+
+## Features
+
+- **Sign in** with Jellyfin/Emby (including Quick Connect), Plex (on plex.tv in your browser) or a
+  Seerr account, to any server address. A self-signed certificate is trusted only after you confirm
+  its SHA-256 fingerprint, and plain http only after a "Not encrypted" warning.
+- **Discover** with the server's own sliders in its order (recently added, recent requests, your
+  watchlist, trending, popular, upcoming, genres, studios, networks, and custom keyword, genre,
+  search, studio, network and streaming sliders), and a hero card with requests waiting for you.
+  The page is kept on the phone, so it shows at once and the fresh one follows. Pull down to refresh.
+- **Search** for titles and people, keywords and studios, with shortcuts to browse movies, series,
+  trending and upcoming. Every list has **See all** with the web UI's **filters**: sort, genres,
+  release years, original language, runtime, TMDB rating, minimum votes and streaming services.
+- **Title pages** with backdrop, status, ratings (TMDB, Rotten Tomatoes critics and audience, IMDb),
+  facts, where to stream in your region, seasons with their episodes, the collection, cast and crew,
+  creators, issues, keywords, recommendations and similar titles, the trailer, and **Play on** your
+  media server (also in 4K).
+- **Request** movies and series, in 4K too, with season picking, your quota, and the advanced
+  options: server, quality profile, root folder, language profile, tags and "request as".
+- **Collections**: request every movie of a collection you don't have yet in one go (in 4K too),
+  or blocklist the collection.
+- **Requests list** with status, type and "recently changed" filters: **swipe right to approve,
+  left to decline**, or **Select several** and approve or decline them together. Edit, retry,
+  cancel or delete requests.
+- **Watchlist**: add and remove titles, see yours and (with permission) other people's.
+- **Upcoming calendar** for your requests, everyone's or your watchlist: cinema, digital and disc
+  releases and new episodes on a month grid; **Add to calendar** opens the event in your calendar app.
+- **Issues**: report (with season and episode), comment, edit and delete comments, resolve, reopen
+  and delete.
+- **Profiles** with requests, quotas and stats; **account settings** for name, email, Discord ID,
+  regions, language, quotas, Plex watchlist sync, password, notification preferences per agent
+  (email, Discord with user IDs, Pushbullet, Pushover, Telegram, web push) and permissions.
+- **Full admin**: users (search, sort, create, import from Jellyfin/Emby/Plex, delete, permissions
+  for several at once), the blocklist, and every server setting: general (with API key
+  regeneration), sign-in methods, default permissions and quotas, network, the media server
+  connection, libraries and full scans, Radarr/Sonarr servers (test, profiles, folders, tags),
+  metadata providers, Tautulli, override rules, all notification agents with test, discover
+  sliders (order, switch, add, delete, reset), jobs (run, cancel, reschedule), caches (flush),
+  logs (by level, search) and about.
+- **Manage a title**: mark available, partially available or not available, open in or remove from
+  Radarr/Sonarr (also 4K), clear its data, blocklist it.
+- **Notifications** when your requests are approved, declined, failed or available and when your
+  issues get replies or fixes; managers also get new requests with **Approve/Decline** buttons, and
+  new issues. Checked every 15, 30 or 60 minutes, with **Check now**. SeerrCtrl keeps running in the
+  background for this (started at login) while notifications are on.
+- **Instant notifications with ntfy**: SeerrCtrl subscribes to its own unguessable topic on ntfy.sh
+  or your own ntfy server; Seerr's webhook posts to it, set up for you or by hand (address and
+  payload with copy buttons), with a test push. Background checks keep running as the fallback.
+  A push carries no titles or names: SeerrCtrl asks your server itself.
+- **Open in ArrCtrl** from movie and series pages, when an app handles `arrctrl:` links.
+- **Links**: `seerrctrl://movie/<tmdb id>` and `seerrctrl://tv/<tmdb id>` open a title (for the other
+  Ctrl apps); a themoviedb.org or imdb.com link passed to SeerrCtrl (`seerrctrl <link>`) or typed or
+  pasted in Search opens that title, ready to request.
+- **App lock** with its own PIN of 6 to 12 digits (obvious ones refused) and optional fingerprint
+  unlock through fprintd. The PIN is stretched with 600,000 rounds of PBKDF2 and mixed with a secret
+  in the keyring; your sign-in is kept in the keyring and, with notifications off, also sealed with
+  the PIN while the app is locked. Wrong PINs wait 30 seconds after 5 tries, doubling up to 15
+  minutes; the PIN is needed after a restart and every 72 hours. Lock again straight away, after
+  1, 5 or 15 minutes or 1 hour away, or only when the app restarts. "Forgot PIN?" logs out after
+  you confirm with your phone's own password. With the lock on, notifications only say what kind
+  of news it is, with no titles, names, posters or buttons.
+- **Private by default**: profile pictures from Gravatar and Plex are off unless you turn them on,
+  the session only ever goes to your own server (never across a redirect), and SeerrCtrl has no
+  analytics, crash reporting or tracking. Signing out removes this account's cached details,
+  pictures, saved Discover page and notification state from the phone.
+- **Back up and restore settings** to a file: poster size, browsing and notification choices, never
+  your server, sign-in, PIN or certificate.
+- **Appearance**: System, Light, Dark or Pure black theme, poster size, colour from the system
+  accent, reduce transparency; the floating glass tab bar of the Ctrl apps; tablet and landscape
+  layout with the tabs in the header.
+- **In English, Dutch, French or German**, following your phone's language.
+
+## Build
+
+```sh
+scripts/make-sysroot.sh                          # once: the phone's libraries (Alpine aarch64)
+scripts/build-phone.sh --release                 # cross-build for the phone
+PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the phone's ~/.local
+scripts/make-release.sh                          # the release tarball
+cargo run                                        # run on this computer for testing
+```
+
+Translations come from the Android app's strings: `python3 -I scripts/i18n.py table . <SeerrCtrl>/app/src/main/res`
+(with `data/i18n/manual-*.json` for the few strings only this version has).
+
+## Licence
+
+GPL-3.0-only, like SeerrCtrl. © VKNXWorks. SeerrCtrl is an independent app and isn't made by or
+affiliated with the Seerr, Jellyseerr or Overseerr projects. Movie and series data comes from TMDB
+through your server.
+
+Not possible on Phosh, so not in this version: hiding the app in screenshots and in the app
+switcher (Phosh has no such feature for apps), hiding other apps' floating windows, the Android
+battery-restriction setting and asking Android for notification permission (Linux has neither),
+opening links in an in-app browser tab (no web view is used; links open in your browser), a share
+sheet (Phosh has none: pass or paste the link instead), and requiring the phone to be unlocked for
+Approve/Decline on a notification (Phosh doesn't offer that to apps; with the app lock on there are
+no buttons at all).

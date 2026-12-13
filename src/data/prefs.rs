@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The app's own settings (Settings.kt, LockSettings.kt): a JSON file in ~/.config/seerrctrl.
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Prefs {
+    /// "system", "light", "dark" or "black".
+    pub theme: String,
+    /// "Colour from wallpaper": the phone's accent instead of the Ctrl violet.
+    pub system_accent: bool,
+    /// Solid panels instead of glass.
+    pub reduce_transparency: bool,
+    /// Poster size in grids: 0 small, 1 medium, 2 large.
+    pub poster_size: u32,
+    /// Leave out titles that are already available from discover rows.
+    pub hide_available: bool,
+    /// Profile pictures from Gravatar and Plex (off: they'd see the phone's IP address).
+    pub external_avatars: bool,
+    // Notifications
+    pub notify_enabled: bool,
+    pub notify_mine: bool,
+    pub notify_pending: bool,
+    pub notify_issues: bool,
+    /// Minutes between background checks: 15, 30 or 60.
+    pub notify_every: u32,
+    /// Instant notifications through ntfy: Seerr's webhook posts to the push address.
+    pub push_enabled: bool,
+    /// The ntfy server the push address lives on.
+    pub push_server: String,
+    /// The push address (an unguessable topic on the ntfy server).
+    pub push_endpoint: Option<String>,
+    /// When the last push arrived (seconds since 1970, 0 = never).
+    pub push_last: i64,
+    // App lock
+    /// "immediately", "1m", "5m", "15m", "1h" or "restart".
+    pub lock_again: String,
+}
+
+impl Default for Prefs {
+    fn default() -> Self {
+        Self {
+            theme: "system".into(),
+            system_accent: false,
+            reduce_transparency: false,
+            poster_size: 1,
+            hide_available: false,
+            external_avatars: false,
+            notify_enabled: true,
+            notify_mine: true,
+            notify_pending: true,
+            notify_issues: true,
+            notify_every: 15,
+            push_enabled: false,
+            push_server: "https://ntfy.sh".into(),
+            push_endpoint: None,
+            push_last: 0,
+            lock_again: "immediately".into(),
+        }
+    }
+}
+
+pub const LOCK_AGAIN: [(&str, &str, i64); 6] = [
+    ("immediately", "As soon as you leave the app", 0),
+    ("1m", "After 1 minute away", 60),
+    ("5m", "After 5 minutes away", 300),
+    ("15m", "After 15 minutes away", 900),
+    ("1h", "After 1 hour away", 3600),
+    ("restart", "Only when the app restarts", -1),
+];
+
+impl Prefs {
+    /// Seconds away before the lock asks again (-1: only on restart).
+    pub fn lock_after(&self) -> i64 {
+        LOCK_AGAIN.iter().find(|x| x.0 == self.lock_again).map(|x| x.2).unwrap_or(0)
+    }
+}
+
+pub fn config_dir() -> PathBuf {
+    gtk::glib::user_config_dir().join("seerrctrl")
+}
+
+pub fn data_dir() -> PathBuf {
+    gtk::glib::user_data_dir().join("seerrctrl")
+}
+
+pub fn cache_dir() -> PathBuf {
+    gtk::glib::user_cache_dir().join("seerrctrl")
+}
+
+fn path() -> PathBuf {
+    config_dir().join("settings.json")
+}
+
+pub fn load() -> Prefs {
+    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+pub fn save(p: &Prefs) {
+    write_json(&path(), p);
+    set_autostart(p.notify_enabled && crate::data::session::configured());
+}
+
+pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
+    let mut p = load();
+    f(&mut p);
+    save(&p);
+    p
+}
+
+/// Writes atomically (a temporary file, then a rename), private to this user.
+pub fn write_json<T: Serialize>(path: &std::path::Path, v: &T) {
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    if let Ok(j) = serde_json::to_vec_pretty(v) {
+        let tmp = path.with_extension("tmp");
+        if std::fs::write(&tmp, j).is_ok() {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+            let _ = std::fs::rename(&tmp, path);
+        }
+    }
+}
+
+/// Starts SeerrCtrl hidden at login, so background checks and instant notifications run
+/// (Android's WorkManager job).
+pub fn set_autostart(on: bool) {
+    let dir = gtk::glib::user_config_dir().join("autostart");
+    let file = dir.join("com.vknxworks.SeerrCtrl.Background.desktop");
+    if !on {
+        let _ = std::fs::remove_file(file);
+        return;
+    }
+    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "seerrctrl".into());
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(
+        file,
+        format!("[Desktop Entry]\nType=Application\nName=SeerrCtrl (notifications)\nComment=Checks your Seerr server for news\nExec={exe} --background\nIcon=com.vknxworks.SeerrCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"),
+    );
+}

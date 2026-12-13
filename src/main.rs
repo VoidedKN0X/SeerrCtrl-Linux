@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! SeerrCtrl for Linux phones: discover, request and manage movies and series on your Seerr
+//! (Jellyseerr, Overseerr) server, on GTK4/libadwaita.
+
+mod api;
+mod data;
+mod i18n;
+mod notify;
+mod rt;
+mod theme;
+mod ui;
+
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use adw::prelude::*;
+use gtk::{gio, glib};
+
+/// Started at login with --background: check for news without opening the window.
+static BACKGROUND: AtomicBool = AtomicBool::new(false);
+
+pub const APP_ID: &str = "com.vknxworks.SeerrCtrl";
+
+fn main() -> glib::ExitCode {
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("SEERRCTRL_LOG").unwrap_or_else(|_| "warn,seerrctrl=info".into()))
+        .init();
+    let _ = rt::rt();
+    gio::resources_register_include!("seerrctrl.gresource").expect("bundled resources");
+    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
+    app.connect_startup(|app| {
+        // Icons ship inside the binary, so the phone's icon theme needn't have them.
+        if let Some(d) = gtk::gdk::Display::default() {
+            gtk::IconTheme::for_display(&d).add_resource_path("/com/vknxworks/SeerrCtrl/icons");
+        }
+        let p = data::prefs::load();
+        theme::init("/com/vknxworks/SeerrCtrl", &p.theme);
+        theme::set_options(p.system_accent, p.reduce_transparency);
+        install_actions(app);
+    });
+    app.connect_activate(|app| activate(app, !BACKGROUND.swap(false, Ordering::SeqCst)));
+    // seerrctrl://movie/603 from the other Ctrl apps, and TMDB or IMDb links handed to SeerrCtrl.
+    app.connect_open(|app, files, _| {
+        activate(app, true);
+        for f in files {
+            let uri = f.uri().to_string();
+            if let Some(w) = ui::window::Window::current() {
+                w.open_link(&uri);
+            }
+        }
+    });
+    let mut args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|a| a == "--background") {
+        args.remove(i);
+        BACKGROUND.store(true, Ordering::SeqCst);
+    }
+    app.run_with_args(&args)
+}
+
+fn activate(app: &adw::Application, show: bool) {
+    if let Some(w) = ui::window::Window::current() {
+        if show {
+            w.present();
+        }
+        return;
+    }
+    let win = ui::window::Window::new(app);
+    if show {
+        win.present();
+    }
+    win.start(show);
+}
+
+fn install_actions(app: &adw::Application) {
+    // A notification was tapped: open what it's about ("movie/603", "issue/4", "requests").
+    let open = gio::SimpleAction::new("open-route", Some(glib::VariantTy::STRING));
+    open.connect_activate(|_, p| {
+        let Some(route) = p.and_then(|v| v.str().map(str::to_owned)) else { return };
+        if let Some(w) = ui::window::Window::current() {
+            w.present();
+            w.open_route_checked(&route);
+        }
+    });
+    app.add_action(&open);
+    // Approve / Decline on a "new request" notification: (request id, notification id, title, token).
+    for (name, approve) in [("approve", true), ("decline", false)] {
+        let a = gio::SimpleAction::new(name, Some(glib::VariantTy::new("(xsss)").unwrap()));
+        a.connect_activate(move |_, p| {
+            if let Some((rid, nid, title, token)) = p.and_then(|v| v.get::<(i64, String, String, String)>()) {
+                notify::decide_from_notification(rid, nid, title, token, approve);
+            }
+        });
+        app.add_action(&a);
+    }
+    // Runs a background check straight away (also from outside: gapplication action com.vknxworks.SeerrCtrl check-now).
+    let check = gio::SimpleAction::new("check-now", None);
+    check.connect_activate(|_, _| notify::check_now(None));
+    app.add_action(&check);
+    let quit = gio::SimpleAction::new("quit", None);
+    let a = app.clone();
+    quit.connect_activate(move |_, _| a.quit());
+    app.add_action(&quit);
+}

@@ -1,0 +1,413 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The window: sign-in or the tabs, pages pushed on top, the app lock over everything, and the
+//! prompts about the server's trust (MainActivity.kt, ServerTrust.kt).
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::sync::atomic::Ordering;
+
+use adw::prelude::*;
+use gtk::glib;
+
+use crate::api::models::Tile;
+use crate::api::{self, J};
+use crate::data::{cache, lock, prefs, session};
+use crate::i18n::{f, t};
+use crate::rt;
+use crate::ui::{home, img, setup, util};
+
+#[derive(Clone)]
+pub struct Window(Rc<Inner>);
+
+struct Inner {
+    win: adw::ApplicationWindow,
+    nav: adw::NavigationView,
+    toasts: adw::ToastOverlay,
+    /// "app" (the screens) or "lock" (the lock screen over them).
+    layers: gtk::Stack,
+    tabs: RefCell<Option<adw::ViewStack>>,
+    /// Built once signed in and unlocked.
+    signed_in: Cell<bool>,
+    /// The lock screen was passed at least once in this run, so screens may stay underneath.
+    ever_unlocked: Cell<bool>,
+    /// A route waiting for the app to be signed in and unlocked.
+    pending_route: RefCell<Option<String>>,
+    pending_imdb: RefCell<Option<String>>,
+    trust_prompt: Cell<bool>,
+    refreshers: RefCell<Vec<Rc<dyn Fn()>>>,
+}
+
+thread_local! {
+    static CURRENT: RefCell<Option<Window>> = const { RefCell::new(None) };
+}
+
+impl Window {
+    pub fn new(app: &adw::Application) -> Self {
+        let nav = adw::NavigationView::new();
+        let toasts = adw::ToastOverlay::new();
+        toasts.set_child(Some(&nav));
+        let layers = gtk::Stack::new();
+        layers.add_named(&toasts, Some("app"));
+        layers.set_transition_type(gtk::StackTransitionType::Crossfade);
+        let win = adw::ApplicationWindow::builder().application(app).title("SeerrCtrl").default_width(420).default_height(860).width_request(360).height_request(294).content(&layers).build();
+        // With notifications on, closing the window keeps SeerrCtrl checking in the background.
+        win.connect_close_request(|w| {
+            let p = prefs::load();
+            if p.notify_enabled && session::configured() {
+                w.set_visible(false);
+                crate::ui::lock::left_app();
+                glib::Propagation::Stop
+            } else {
+                if let Some(a) = w.application() {
+                    a.quit();
+                }
+                glib::Propagation::Proceed
+            }
+        });
+        // The app lock: note when SeerrCtrl goes to the background, lock again when it's back.
+        win.connect_is_active_notify(|w| {
+            if let Some(me) = Window::current() {
+                if !w.is_active() {
+                    crate::ui::lock::left_app();
+                } else {
+                    crate::ui::lock::returned(&me);
+                }
+            }
+        });
+        win.connect_visible_notify(|w| {
+            if !w.is_visible() {
+                crate::ui::lock::left_app();
+            }
+        });
+        let this = Self(Rc::new(Inner {
+            win,
+            nav,
+            toasts,
+            layers,
+            tabs: RefCell::new(None),
+            signed_in: Cell::new(false),
+            ever_unlocked: Cell::new(!lock::enabled()),
+            pending_route: RefCell::new(None),
+            pending_imdb: RefCell::new(None),
+            trust_prompt: Cell::new(false),
+            refreshers: RefCell::new(vec![]),
+        }));
+        CURRENT.with(|c| c.replace(Some(this.clone())));
+        // The session ended on the server, or its certificate changed: checked once a second.
+        let w = this.clone();
+        glib::timeout_add_seconds_local(1, move || {
+            w.watch();
+            glib::ControlFlow::Continue
+        });
+        // Keep the app (and its checks) running with the window closed.
+        std::mem::forget(app.hold());
+        this
+    }
+
+    pub fn current() -> Option<Window> {
+        CURRENT.with(|c| c.borrow().clone())
+    }
+    pub fn present(&self) {
+        self.0.win.present();
+    }
+    pub fn widget(&self) -> &adw::ApplicationWindow {
+        &self.0.win
+    }
+    pub fn nav(&self) -> &adw::NavigationView {
+        &self.0.nav
+    }
+    pub fn layers(&self) -> &gtk::Stack {
+        &self.0.layers
+    }
+    pub fn push(&self, p: &adw::NavigationPage) {
+        self.0.nav.push(p);
+    }
+    pub fn pop(&self) {
+        self.0.nav.pop();
+    }
+    pub fn toast(&self, text: &str) {
+        let t = adw::Toast::new(text);
+        t.set_timeout(4);
+        self.0.toasts.add_toast(t);
+    }
+    pub fn set_tabs(&self, s: Option<adw::ViewStack>) {
+        self.0.tabs.replace(s);
+    }
+    pub fn select_tab(&self, name: &str) {
+        if let Some(s) = self.0.tabs.borrow().as_ref() {
+            s.set_visible_child_name(name);
+        }
+        let home = self.0.nav.find_page("home");
+        if let Some(h) = home {
+            self.0.nav.pop_to_page(&h);
+        }
+    }
+    pub fn set_ever_unlocked(&self) {
+        self.0.ever_unlocked.set(true);
+    }
+    pub fn is_signed_in(&self) -> bool {
+        self.0.signed_in.get()
+    }
+    /// Something to refresh after a check (tab badges, the hero card).
+    pub fn add_refresher(&self, f: Rc<dyn Fn()>) {
+        self.0.refreshers.borrow_mut().push(f);
+    }
+    pub fn refresh_all(&self) {
+        let list: Vec<Rc<dyn Fn()>> = self.0.refreshers.borrow().clone();
+        for f in list {
+            f();
+        }
+    }
+
+    pub fn start(&self, show: bool) {
+        let (p, h) = util::page("SeerrCtrl", &util::spinner());
+        h.set_show_title(false);
+        self.0.nav.replace(&[p]);
+        img::prune();
+        let this = self.clone();
+        crate::notify::on_checked(move || this.refresh_all());
+        let this = self.clone();
+        rt::spawn_local(async move {
+            rt::run(session::load()).await;
+            if session::configured() {
+                crate::notify::schedule();
+                // A first check straight away, as WorkManager does when the job is set up.
+                crate::notify::check_now(None);
+            }
+            if !show {
+                // Started at login for notifications: nothing to draw until the window is opened.
+                this.0.nav.replace(&[util::page("SeerrCtrl", &gtk::Box::new(gtk::Orientation::Vertical, 0)).0]);
+                if session::configured() && !lock::enabled() {
+                    this.after_unlock();
+                } else if session::configured() {
+                    this.0.ever_unlocked.set(false);
+                    crate::ui::lock::show(&this);
+                } else {
+                    this.show_sign_in();
+                }
+                return;
+            }
+            if !session::configured() {
+                this.show_sign_in();
+            } else if lock::enabled() {
+                crate::ui::lock::show(&this);
+            } else {
+                this.after_unlock();
+            }
+        });
+    }
+
+    pub fn show_sign_in(&self) {
+        self.0.signed_in.set(false);
+        self.set_tabs(None);
+        self.0.nav.replace(&[setup::page(self)]);
+    }
+
+    /// Signed in (or unlocked for the first time): the server's settings, the tabs.
+    pub fn after_unlock(&self) {
+        if self.0.signed_in.get() {
+            return;
+        }
+        self.0.signed_in.set(true);
+        self.0.ever_unlocked.set(true);
+        let this = self.clone();
+        rt::spawn_local(async move {
+            let _ = rt::run(session::refresh()).await;
+            this.0.nav.replace(&[home::page(&this)]);
+            crate::notify::schedule();
+            this.trust_prompts();
+            this.take_pending();
+        });
+    }
+
+    pub fn signed_in(&self) {
+        self.0.signed_in.set(false);
+        self.after_unlock();
+    }
+
+    /// Log out: tell the server, forget everything of this account here.
+    pub fn log_out(&self) {
+        self.0.signed_in.set(false);
+        self.show_sign_in();
+        rt::spawn_local(async move {
+            rt::run(async {
+                let _ = tokio::time::timeout(std::time::Duration::from_secs(4), api::post0("/auth/logout")).await;
+                session::clear_session().await;
+            })
+            .await;
+            crate::notify::drop_push();
+            forget_account_data();
+        });
+    }
+
+    /// The server said the session is gone: sign in again.
+    fn session_ended(&self) {
+        self.0.signed_in.set(false);
+        self.show_sign_in();
+        self.toast(t("Your session ended. Please sign in again."));
+        rt::spawn_local(async {
+            rt::run(session::clear_session()).await;
+            forget_account_data();
+        });
+    }
+
+    fn watch(&self) {
+        let a = api::api();
+        if self.0.signed_in.get() && a.session_expired.swap(false, Ordering::SeqCst) {
+            self.session_ended();
+            return;
+        }
+        if self.0.signed_in.get() && a.cert_changed.load(Ordering::SeqCst) && !self.0.trust_prompt.get() {
+            self.trust_prompts();
+        }
+    }
+
+    /// Confirm a saved http address once; pin the certificate for a server that had "Allow
+    /// self-signed certificate" on; trust it again after it changed.
+    pub fn trust_prompts(&self) {
+        let s = session::server();
+        let a = api::api();
+        let host = s.base_url.split_once("://").map(|x| x.1).unwrap_or(&s.base_url).split('/').next().unwrap_or("").to_string();
+        if a.is_http() && !s.http_ack {
+            self.0.trust_prompt.set(true);
+            let this = self.clone();
+            setup::http_warning(&host, false, t("Log out"), move |ok| {
+                this.0.trust_prompt.set(false);
+                if ok {
+                    session::acknowledge_http();
+                    let w = this.clone();
+                    rt::spawn_local(async move {
+                        let _ = rt::run(session::refresh()).await;
+                        w.refresh_all();
+                    });
+                } else {
+                    this.log_out();
+                }
+            });
+            return;
+        }
+        let changed = a.cert_changed.load(Ordering::SeqCst);
+        let needs_pin = s.allow_insecure && a.pinned().is_empty() && !a.is_http();
+        if !(changed || needs_pin) {
+            return;
+        }
+        self.0.trust_prompt.set(true);
+        let this = self.clone();
+        let base = s.base_url.clone();
+        rt::spawn_local(async move {
+            let fp = rt::run(async move { api::tls::fetch_fingerprint(&base).await.ok() }).await;
+            let Some(fp) = fp else {
+                this.0.trust_prompt.set(false);
+                return;
+            };
+            let w = this.clone();
+            let fp_show = fp.clone();
+            setup::cert_dialog(&host, &fp_show, changed, t("Not now"), move |ok| {
+                if ok {
+                    session::pin_saved_server(&fp);
+                    let w2 = w.clone();
+                    rt::spawn_local(async move {
+                        let _ = rt::run(session::refresh()).await;
+                        w2.refresh_all();
+                        w2.0.trust_prompt.set(false);
+                    });
+                } else {
+                    // Asked once per run, like "Not now" on Android.
+                    api::api().cert_changed.store(false, Ordering::SeqCst);
+                    w.0.trust_prompt.set(false);
+                }
+            });
+        });
+    }
+
+    // ---------- opening things ----------
+
+    pub fn open_tile(&self, t: &Tile) {
+        self.open_route(&format!("{}/{}", if ["movie", "tv", "person", "collection"].contains(&t.kind.as_str()) { t.kind.as_str() } else { "movie" }, t.id));
+    }
+
+    pub fn open_media(&self, kind: &str, id: i64) {
+        self.open_route(&format!("{}/{id}", if kind == "tv" { "tv" } else { "movie" }));
+    }
+
+    pub fn open_route(&self, route: &str) {
+        if !self.0.signed_in.get() || self.0.layers.visible_child_name().as_deref() == Some("lock") {
+            self.0.pending_route.replace(Some(route.to_string()));
+            return;
+        }
+        let (kind, id) = route.split_once('/').map(|(k, i)| (k, i.parse::<i64>().unwrap_or(0))).unwrap_or((route, 0));
+        use crate::ui::*;
+        match kind {
+            "movie" | "tv" => self.push(&media::page(self, kind, id)),
+            "person" => self.push(&people::person(self, id)),
+            "collection" => self.push(&people::collection(self, id)),
+            "issue" => self.push(&issues::issue_page(self, id)),
+            "user" => self.push(&users::profile(self, id)),
+            "requests" => self.select_tab("requests"),
+            "search" => self.select_tab("search"),
+            "calendar" => self.push(&calendar::page(self)),
+            _ => {}
+        }
+    }
+
+    /// A notification tap: "route|token", only known route shapes with this install's token.
+    pub fn open_route_checked(&self, value: &str) {
+        let Some((route, token)) = value.rsplit_once('|') else { return };
+        if !crate::notify::check_route_token(token) {
+            return;
+        }
+        let ok = route == "requests" || route.split_once('/').map(|(k, id)| ["movie", "tv", "issue"].contains(&k) && !id.is_empty() && id.chars().all(|c| c.is_ascii_digit())).unwrap_or(false);
+        if ok {
+            self.open_route(route);
+        }
+    }
+
+    /// seerrctrl:// links and TMDB / IMDb links handed to SeerrCtrl.
+    pub fn open_link(&self, uri: &str) {
+        if let Some(r) = crate::data::links::app_link(uri) {
+            self.open_route(&r);
+            return;
+        }
+        match crate::data::links::parse(uri) {
+            Some(crate::data::links::Shared::Tmdb(r)) => self.open_route(&r),
+            Some(crate::data::links::Shared::Imdb(id)) => {
+                self.0.pending_imdb.replace(Some(id));
+                self.take_pending();
+            }
+            None => self.toast(t("No TMDB or IMDb link in what was shared")),
+        }
+    }
+
+    /// Opens what waited for sign-in or unlocking.
+    pub fn take_pending(&self) {
+        if !self.0.signed_in.get() || self.0.layers.visible_child_name().as_deref() == Some("lock") {
+            return;
+        }
+        if let Some(r) = self.0.pending_route.take() {
+            self.open_route(&r);
+        }
+        if let Some(id) = self.0.pending_imdb.take() {
+            let this = self.clone();
+            rt::spawn_local(async move {
+                let q = format!("imdb:{id}");
+                let r = rt::run(async move { api::get("/search", &crate::q!["query" => q, "page" => 1]).await }).await;
+                match r {
+                    Ok(v) => match crate::data::links::route_from_search(v.a("results")) {
+                        Some(route) => this.open_route(&route),
+                        None => this.toast(&f("Seerr found nothing for IMDb {a0}", &[("a0", &id as &dyn std::fmt::Display)])),
+                    },
+                    Err(e) => this.toast(&util::err_text(&e)),
+                }
+            });
+        }
+    }
+}
+
+/// Signed out or the session ended: checks, notifications, cached details, the saved Discover page
+/// and cached pictures of this account are removed.
+pub fn forget_account_data() {
+    crate::notify::sign_out();
+    cache::clear();
+    cache::clear_discover();
+    img::clear();
+}

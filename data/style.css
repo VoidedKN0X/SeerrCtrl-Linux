@@ -1,0 +1,77 @@
+/* Ctrl series look (VKNXWorks), from the Android apps' Theme.kt. Colours come from theme-light.css / theme-dark.css. */
+/* Shapes: cards 22, hero 30, controls 14-16. */
+.card, list.boxed-list, .boxed-list { border-radius: 22px; }
+button:not(.circular):not(.flat):not(.pill) { border-radius: 14px; }
+entry, .entry { border-radius: 14px; }
+.dim-label, .caption-muted { color: var(--ctrl-muted); opacity: 1; }
+/* The floating tab bar: flat glass (92%) with a hairline border, no blur or shadow. */
+.ctrl-tabbar {
+  margin: 0 12px 12px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card-bg-color) 92%, transparent);
+  border: 1px solid var(--ctrl-border);
+  box-shadow: none;
+}
+.ctrl-tabbar viewswitcher button { border-radius: 999px; }
+.ctrl-tabbar viewswitcher button:checked { background: var(--accent-bg-color); color: var(--accent-fg-color); }
+
+/* SeerrCtrl */
+.mono { font-family: monospace; }
+.wordmark { font-family: monospace; font-weight: 800; font-size: 0.85em; letter-spacing: 0.08em; }
+.wordmark-accent { color: var(--accent-bg-color); }
+.accent { color: var(--accent-color); }
+.ctrl-label { font-family: monospace; font-size: 0.75em; font-weight: 700; letter-spacing: 0.06em; color: var(--ctrl-muted); }
+.section-header { padding: 18px 8px 6px 20px; min-height: 36px; }
+.see-all { font-family: monospace; font-size: 0.75em; font-weight: 700; color: var(--accent-color); }
+.poster, .poster-small, .still, .provider-logo { background: var(--ctrl-raised); border: 1px solid var(--ctrl-border); }
+.poster { border-radius: 14px; }
+.poster-small, .still, .provider-logo { border-radius: 10px; }
+.poster-title { font-weight: 500; }
+.type-badge { margin: 6px; padding: 2px 6px; border-radius: 6px; font-family: monospace; font-size: 0.65em; font-weight: 700; background: alpha(var(--window-bg-color), 0.78); color: var(--window-fg-color); }
+.status-corner { margin: 7px; min-width: 10px; min-height: 10px; border-radius: 3px; border: 2px solid var(--window-bg-color); }
+.ctrl-pill { font-family: monospace; font-size: 0.72em; font-weight: 700; letter-spacing: 0.04em; }
+.ctrl-dot { min-width: 8px; min-height: 8px; border-radius: 2px; background: currentColor; }
+.cal-dot { min-width: 5px; min-height: 5px; border-radius: 99px; }
+.st-available .ctrl-dot, .st-available.status-corner, .st-available.cal-dot { background: #34D399; }
+.st-available { color: #34D399; }
+.st-partial { color: #A3E635; } .st-partial .ctrl-dot, .st-partial.status-corner { background: #A3E635; }
+.st-processing { color: #60A5FA; } .st-processing .ctrl-dot, .st-processing.status-corner, .st-processing.cal-dot { background: #60A5FA; }
+.st-pending { color: #FBBF24; } .st-pending .ctrl-dot, .st-pending.status-corner { background: #FBBF24; }
+.st-declined { color: var(--destructive-color); } .st-declined .ctrl-dot, .st-declined.status-corner { background: var(--destructive-color); }
+.st-open { color: var(--accent-color); }
+.st-inactive, .st-muted { color: var(--ctrl-muted); }
+.st-4k { color: #F472B6; }
+.genre-card, .collection-card { border-radius: 22px; border: 1px solid var(--ctrl-border); background: var(--card-bg-color); }
+.genre-shade { background: alpha(var(--window-bg-color), 0.62); }
+.on-image { color: var(--window-fg-color); font-weight: 700; }
+.logo-card { border-radius: 22px; background: #111215; border: 1px solid #1F2025; padding: 14px; }
+.hero-card { border-radius: 30px; padding: 18px 20px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); }
+.hero-value { font-size: 2.6em; font-weight: 800; font-family: monospace; color: var(--accent-color); }
+.padded-card { padding: 12px; }
+.request-card { }
+.rating-chip { border-radius: 14px; padding: 10px 12px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); }
+.backdrop { opacity: 0.9; }
+.backdrop-fade { background: linear-gradient(to bottom, alpha(var(--window-bg-color), 0.2), alpha(var(--window-bg-color), 0.55) 60%, var(--window-bg-color)); }
+.big-button { min-height: 44px; padding-left: 16px; padding-right: 16px; }
+.ctrl-square { min-width: 44px; min-height: 44px; padding: 0; border-radius: 14px; }
+.ctrl-chip { border-radius: 999px; padding: 4px 14px; }
+.ctrl-chip:checked { background: var(--accent-bg-color); color: var(--accent-fg-color); }
+.swipe-bg { border-radius: 22px; padding: 0 24px; }
+.swipe-bg.approve { background: var(--accent-bg-color); color: var(--accent-fg-color); }
+.swipe-bg.decline { background: var(--destructive-bg-color); color: var(--destructive-fg-color); }
+.comment-bar { border-top: 1px solid var(--ctrl-border); }
+.text-area { border-radius: 14px; padding: 8px; background: var(--ctrl-raised); }
+.setup-title { font-size: 2.4em; font-weight: 900; color: var(--accent-color); margin-top: 24px; }
+.quick-code { font-size: 2.6em; font-weight: 900; letter-spacing: 0.3em; font-family: monospace; color: var(--accent-color); }
+.cal-day { min-height: 44px; padding: 2px; border-radius: 12px; background: none; }
+.cal-day.today { background: var(--ctrl-raised); }
+.cal-day.selected { background: var(--accent-bg-color); color: var(--accent-fg-color); }
+.cal-day:disabled { opacity: 1; color: var(--window-fg-color); }
+.lock-bg { background: var(--window-bg-color); }
+.lock-brand { font-family: monospace; font-size: 0.75em; letter-spacing: 0.18em; color: var(--ctrl-muted); }
+.pin-key { min-width: 72px; min-height: 60px; font-size: 1.5em; font-weight: 600; border-radius: 22px; }
+.pin-dot { min-width: 12px; min-height: 12px; border-radius: 99px; border: 2px solid var(--ctrl-muted); }
+.pin-dot.filled { background: var(--accent-bg-color); border-color: var(--accent-bg-color); }
+.profile-button { padding: 2px; }
+.you-avatar { }
+row.error, row.error label.title { color: var(--destructive-color); }

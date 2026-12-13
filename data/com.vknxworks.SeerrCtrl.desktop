@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=SeerrCtrl
+GenericName=Media requests
+Comment=Request movies and shows on your Seerr server
+Exec=seerrctrl %u
+Icon=com.vknxworks.SeerrCtrl
+Terminal=false
+Categories=AudioVideo;Video;GTK;
+Keywords=Seerr;Jellyseerr;Overseerr;Movies;Series;Requests;
+MimeType=x-scheme-handler/seerrctrl;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;
+Actions=Requests;Search;Upcoming;
+
+[Desktop Action Requests]
+Name=Requests
+Exec=seerrctrl seerrctrl://requests
+
+[Desktop Action Search]
+Name=Search
+Exec=seerrctrl seerrctrl://search
+
+[Desktop Action Upcoming]
+Name=Upcoming
+Exec=seerrctrl seerrctrl://calendar

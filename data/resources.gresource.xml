@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/com/vknxworks/SeerrCtrl">
+    <file alias="style.css">style.css</file>
+    <file alias="theme-light.css">theme-light.css</file>
+    <file alias="theme-dark.css">theme-dark.css</file>
+  </gresource>
+  <gresource prefix="/com/vknxworks/SeerrCtrl/icons/scalable/actions">
+    <file preprocess="xml-stripblanks" alias="seerr-briefcase-symbolic.svg">icons/scalable/actions/seerr-briefcase-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-code-symbolic.svg">icons/scalable/actions/seerr-code-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-compass-symbolic.svg">icons/scalable/actions/seerr-compass-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-external-symbolic.svg">icons/scalable/actions/seerr-external-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-film-symbolic.svg">icons/scalable/actions/seerr-film-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-fingerprint-symbolic.svg">icons/scalable/actions/seerr-fingerprint-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-funnel-symbolic.svg">icons/scalable/actions/seerr-funnel-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-heart-symbolic.svg">icons/scalable/actions/seerr-heart-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-hourglass-symbolic.svg">icons/scalable/actions/seerr-hourglass-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-issue-symbolic.svg">icons/scalable/actions/seerr-issue-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-licence-symbolic.svg">icons/scalable/actions/seerr-licence-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="seerr-tag-symbolic.svg">icons/scalable/actions/seerr-tag-symbolic.svg</file>
+  </gresource>
+</gresources>

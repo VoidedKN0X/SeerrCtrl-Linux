@@ -1,0 +1,326 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Settings objects from the server shown as forms (JsonForm.kt): every field becomes an input by
+//! its type, with labels, help, hidden and read-only fields, choices and order per screen.
+
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::glib;
+use serde_json::{Map, Value};
+
+use crate::api::json::humanize;
+use crate::i18n::{f, t};
+
+#[derive(Default, Clone)]
+pub struct Spec {
+    pub labels: HashMap<String, String>,
+    pub help: HashMap<String, String>,
+    pub hide: HashSet<String>,
+    pub read_only: HashSet<String>,
+    /// Fields whose value can be null: "int", "string", "bool", "intlist".
+    pub types: HashMap<String, String>,
+    pub choices: HashMap<String, Vec<(String, String)>>,
+    pub multiline: HashSet<String>,
+    /// Listed fields come first, in this order.
+    pub order: Vec<String>,
+}
+
+impl Spec {
+    pub fn labels(mut self, l: &[(&str, &str)]) -> Self {
+        for (k, v) in l {
+            self.labels.insert((*k).into(), (*v).into());
+        }
+        self
+    }
+    pub fn help(mut self, k: &str, v: &str) -> Self {
+        self.help.insert(k.into(), v.into());
+        self
+    }
+    pub fn hide(mut self, keys: &[&str]) -> Self {
+        self.hide.extend(keys.iter().map(|k| k.to_string()));
+        self
+    }
+    pub fn read_only(mut self, keys: &[&str]) -> Self {
+        self.read_only.extend(keys.iter().map(|k| k.to_string()));
+        self
+    }
+    pub fn types(mut self, l: &[(&str, &str)]) -> Self {
+        for (k, v) in l {
+            self.types.insert((*k).into(), (*v).into());
+        }
+        self
+    }
+    pub fn choice(mut self, k: &str, c: Vec<(String, String)>) -> Self {
+        self.choices.insert(k.into(), c);
+        self
+    }
+    pub fn multiline(mut self, keys: &[&str]) -> Self {
+        self.multiline.extend(keys.iter().map(|k| k.to_string()));
+        self
+    }
+    pub fn order(mut self, keys: &[&str]) -> Self {
+        self.order = keys.iter().map(|k| k.to_string()).collect();
+        self
+    }
+}
+
+/// An editable copy of a JSON object; changes are reported to the listeners (Save buttons).
+pub struct Form {
+    pub obj: RefCell<Value>,
+    pub dirty: Cell<bool>,
+    listeners: RefCell<Vec<Rc<dyn Fn()>>>,
+}
+
+impl Form {
+    pub fn new(v: Value) -> Rc<Form> {
+        Rc::new(Form { obj: RefCell::new(v), dirty: Cell::new(false), listeners: RefCell::new(vec![]) })
+    }
+    pub fn get(&self, path: &str) -> Value {
+        let o = self.obj.borrow();
+        let mut cur = &*o;
+        for p in path.split('.') {
+            match cur.get(p) {
+                Some(v) => cur = v,
+                None => return Value::Null,
+            }
+        }
+        cur.clone()
+    }
+    pub fn set(&self, path: &str, value: Value) {
+        {
+            let mut o = self.obj.borrow_mut();
+            let parts: Vec<&str> = path.split('.').collect();
+            let mut cur = &mut *o;
+            for p in &parts[..parts.len() - 1] {
+                if !cur.get(*p).map(|v| v.is_object()).unwrap_or(false) {
+                    cur[*p] = Value::Object(Map::new());
+                }
+                cur = cur.get_mut(*p).unwrap();
+            }
+            cur[*parts.last().unwrap()] = value;
+        }
+        self.dirty.set(true);
+        self.changed();
+    }
+    pub fn saved(&self) {
+        self.dirty.set(false);
+        self.changed();
+    }
+    pub fn on_change(&self, f: impl Fn() + 'static) {
+        self.listeners.borrow_mut().push(Rc::new(f));
+    }
+    fn changed(&self) {
+        let l: Vec<Rc<dyn Fn()>> = self.listeners.borrow().clone();
+        for f in l {
+            f();
+        }
+    }
+    pub fn value(&self) -> Value {
+        self.obj.borrow().clone()
+    }
+}
+
+fn is_secret(key: &str) -> bool {
+    let k = key.to_lowercase();
+    let hit = ["pass", "password", "secret", "token", "apikey", "api_key", "botapi", "webhookurl", "webhook_url", "authheader", "authuser", "privatekey"].iter().any(|s| k.contains(s)) || k.ends_with("key");
+    hit && !key.contains("Enabled") && !key.ends_with("Id")
+}
+
+fn help_row(text: &str) -> gtk::Widget {
+    let l = gtk::Label::new(Some(text));
+    l.set_wrap(true);
+    l.set_xalign(0.0);
+    l.add_css_class("caption");
+    l.add_css_class("dim-label");
+    l.set_margin_start(12);
+    l.set_margin_end(12);
+    l.set_margin_top(6);
+    l.set_margin_bottom(6);
+    l.upcast()
+}
+
+/// Every field of the form (or of the object at `prefix`) as inputs, grouped like settings.
+pub fn fields(form: &Rc<Form>, spec: &Spec, prefix: &str) -> gtk::Box {
+    let out = gtk::Box::new(gtk::Orientation::Vertical, 18);
+    let obj = if prefix.is_empty() { form.value() } else { form.get(prefix) };
+    let Some(map) = obj.as_object() else { return out };
+    let keys: Vec<String> = map.keys().cloned().collect();
+    let full = |k: &str| if prefix.is_empty() { k.to_string() } else { format!("{prefix}.{k}") };
+    let mut ordered: Vec<String> = spec.order.iter().filter_map(|o| {
+        let k = if prefix.is_empty() { o.clone() } else { o.strip_prefix(&format!("{prefix}."))?.to_string() };
+        (keys.contains(&k) && !k.contains('.')).then_some(k)
+    }).collect();
+    for k in &keys {
+        if !spec.order.contains(&full(k)) && !ordered.contains(k) {
+            ordered.push(k.clone());
+        }
+    }
+    let group = adw::PreferencesGroup::new();
+    let mut nested = vec![];
+    for k in ordered {
+        let path = full(&k);
+        if spec.hide.contains(&path) || spec.hide.contains(&k) {
+            continue;
+        }
+        let raw = map.get(&k).cloned().unwrap_or(Value::Null);
+        if raw.is_object() && !spec.choices.contains_key(&path) && !spec.choices.contains_key(&k) {
+            nested.push((k.clone(), path.clone()));
+            continue;
+        }
+        field(form, spec, &group, &path, &k, raw);
+    }
+    out.append(&group);
+    for (k, path) in nested {
+        let label = spec.labels.get(&path).or_else(|| spec.labels.get(&k)).cloned().unwrap_or_else(|| humanize(&k));
+        let g = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        let h = gtk::Label::new(Some(&label));
+        h.set_xalign(0.0);
+        h.add_css_class("heading");
+        h.add_css_class("accent");
+        g.append(&h);
+        g.append(&fields(form, spec, &path));
+        out.append(&g);
+    }
+    out
+}
+
+fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str, key: &str, raw: Value) {
+    let label = spec.labels.get(path).or_else(|| spec.labels.get(key)).cloned().unwrap_or_else(|| humanize(key));
+    let label = glib::markup_escape_text(&label).to_string();
+    let help = spec.help.get(path).or_else(|| spec.help.get(key)).cloned().filter(|h| !h.is_empty());
+    let ro = spec.read_only.contains(path) || spec.read_only.contains(key);
+    let forced = spec.types.get(path).or_else(|| spec.types.get(key)).cloned().unwrap_or_default();
+    let choices = spec.choices.get(path).or_else(|| spec.choices.get(key)).cloned();
+    let p = path.to_string();
+    if let Some(ch) = choices {
+        let cur = match &raw {
+            Value::String(s) => s.clone(),
+            Value::Null => String::new(),
+            v => v.to_string(),
+        };
+        let mut items = ch.clone();
+        if !cur.is_empty() && !items.iter().any(|c| c.0 == cur) {
+            items.push((cur.clone(), cur.clone()));
+        }
+        let labels: Vec<&str> = items.iter().map(|c| c.1.as_str()).collect();
+        let row = adw::ComboRow::builder().title(label).model(&gtk::StringList::new(&labels)).sensitive(!ro).build();
+        row.set_selected(items.iter().position(|c| c.0 == cur).map(|x| x as u32).unwrap_or(gtk::INVALID_LIST_POSITION));
+        if let Some(h) = &help {
+            row.set_subtitle(&glib::markup_escape_text(h));
+        }
+        let as_int = raw.is_number() || forced == "int";
+        let form = form.clone();
+        row.connect_selected_notify(move |r| {
+            if let Some((v, _)) = items.get(r.selected() as usize) {
+                let val = if as_int { v.parse::<i64>().map(Value::from).unwrap_or_else(|_| Value::from(v.clone())) } else { Value::from(v.clone()) };
+                form.set(&p, val);
+            }
+        });
+        group.add(&row);
+        return;
+    }
+    match &raw {
+        Value::Bool(_) | Value::Null if raw.is_boolean() || forced == "bool" => {
+            let row = adw::SwitchRow::builder().title(label).active(raw.as_bool().unwrap_or(false)).sensitive(!ro).build();
+            if let Some(h) = &help {
+                row.set_subtitle(&glib::markup_escape_text(h));
+            }
+            let form = form.clone();
+            row.connect_active_notify(move |r| form.set(&p, Value::Bool(r.is_active())));
+            group.add(&row);
+        }
+        Value::Array(a) => {
+            if a.iter().any(|x| x.is_object() || x.is_array()) {
+                let row = adw::ActionRow::builder().title(label).subtitle(f("{a0} entries (edit in the web UI)", &[("a0", &a.len() as &dyn std::fmt::Display)])).build();
+                group.add(&row);
+                return;
+            }
+            let numeric = a.first().map(|x| x.is_number()).unwrap_or(false) || forced == "intlist";
+            let text = a.iter().map(|x| x.as_str().map(str::to_string).unwrap_or_else(|| x.to_string())).collect::<Vec<_>>().join(", ");
+            let row = adw::EntryRow::builder().title(label).text(text).sensitive(!ro).build();
+            let form = form.clone();
+            row.connect_changed(move |e| {
+                let parts: Vec<String> = e.text().split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+                let v = if numeric { Value::from(parts.iter().filter_map(|s| s.parse::<i64>().ok()).collect::<Vec<_>>()) } else { Value::from(parts) };
+                form.set(&p, v);
+            });
+            group.add(&row);
+            if let Some(h) = &help {
+                group.add(&help_row(h));
+            }
+        }
+        _ if raw.is_number() || forced == "int" || forced == "number" => {
+            let text = match &raw {
+                Value::Number(n) => n.as_f64().filter(|f| f.fract() == 0.0).map(|f| (f as i64).to_string()).unwrap_or_else(|| n.to_string()),
+                Value::Null => String::new(),
+                v => v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()),
+            };
+            let row = adw::EntryRow::builder().title(label).text(text).input_purpose(gtk::InputPurpose::Number).sensitive(!ro).build();
+            let form = form.clone();
+            row.connect_changed(move |e| {
+                let t = e.text().trim().to_string();
+                let v = if t.is_empty() { Value::Null } else if let Ok(i) = t.parse::<i64>() { Value::from(i) } else if let Ok(fl) = t.parse::<f64>() { Value::from(fl) } else { return };
+                form.set(&p, v);
+            });
+            group.add(&row);
+            if let Some(h) = &help {
+                group.add(&help_row(h));
+            }
+        }
+        _ => {
+            let text = raw.as_str().map(str::to_string).unwrap_or_default();
+            if spec.multiline.contains(path) || spec.multiline.contains(key) {
+                let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
+                b.set_margin_top(8);
+                b.set_margin_bottom(8);
+                b.set_margin_start(12);
+                b.set_margin_end(12);
+                let l = gtk::Label::new(Some(&glib::markup_escape_text(&label)));
+                l.set_xalign(0.0);
+                l.add_css_class("caption-heading");
+                b.append(&l);
+                let tv = gtk::TextView::builder().wrap_mode(gtk::WrapMode::Char).height_request(90).editable(!ro).build();
+                tv.add_css_class("text-area");
+                tv.add_css_class("monospace");
+                tv.buffer().set_text(&text);
+                let form = form.clone();
+                tv.buffer().connect_changed(move |buf| form.set(&p, Value::from(buf.text(&buf.start_iter(), &buf.end_iter(), false).to_string())));
+                b.append(&tv);
+                group.add(&b);
+            } else if is_secret(key) {
+                let row = adw::PasswordEntryRow::builder().title(label).text(text).sensitive(!ro).build();
+                let form = form.clone();
+                row.connect_changed(move |e| form.set(&p, Value::from(e.text().to_string())));
+                group.add(&row);
+            } else {
+                let row = adw::EntryRow::builder().title(label).text(text).build();
+                row.set_editable(!ro);
+                let form = form.clone();
+                row.connect_changed(move |e| form.set(&p, Value::from(e.text().to_string())));
+                group.add(&row);
+            }
+            if let Some(h) = &help {
+                group.add(&help_row(h));
+            }
+        }
+    }
+    let _ = t;
+}
+
+/// A Save button that's only on with changes.
+pub fn save_button(form: &Rc<Form>, label: &str) -> gtk::Button {
+    let b = gtk::Button::with_label(label);
+    b.add_css_class("suggested-action");
+    b.add_css_class("pill");
+    b.set_halign(gtk::Align::End);
+    b.set_sensitive(form.dirty.get());
+    let (b2, f2) = (b.clone(), Rc::downgrade(form));
+    form.on_change(move || {
+        if let Some(f) = f2.upgrade() {
+            b2.set_sensitive(f.dirty.get());
+        }
+    });
+    b
+}
