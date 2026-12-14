@@ -135,8 +135,7 @@ sheet (Phosh has none: pass or paste the link instead), and requiring the phone 
 Approve/Decline on a notification (Phosh doesn't offer that to apps; with the app lock on there are
 no buttons at all). **Colour from wallpaper**: Phosh offers apps no wallpaper colours (Material You), so
 SeerrCtrl works its tones out from the accent colour chosen in the phone's settings (libadwaita's
-system accent) the same way Android does from its own colour. **The tab bar's blur**: GTK can't blur
-what scrolls under a widget, so the bar is see-through in its tone without the blur. **The app icon**
+system accent) the same way Android does from its own colour. **The app icon**
 is the Android one on its tile (with the dark-mode drawing): a desktop icon can't change with the
 theme, and Phosh has no themed (monochrome) icons. **The theme choice** (System, Light, Dark, Pure
 black) is kept from earlier versions: SeerrCtrl for Android simply follows the phone's light or dark
