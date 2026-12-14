@@ -21,6 +21,8 @@ install -m 755 seerrctrl ~/.local/bin/
 sed "s#^Exec=seerrctrl#Exec=$HOME/.local/bin/seerrctrl#" com.vknxworks.SeerrCtrl.desktop > ~/.local/share/applications/com.vknxworks.SeerrCtrl.desktop
 install -m 644 com.vknxworks.SeerrCtrl.png ~/.local/share/icons/hicolor/256x256/apps/
 pkill -x seerrctrl 2>/dev/null || true
+gtk4-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true
+update-desktop-database -q ~/.local/share/applications 2>/dev/null || true
 xdg-mime default com.vknxworks.SeerrCtrl.desktop x-scheme-handler/seerrctrl 2>/dev/null || true
 echo "SeerrCtrl installed. Open it from the app grid."
 INST
