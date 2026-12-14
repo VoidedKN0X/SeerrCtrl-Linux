@@ -111,7 +111,11 @@ fn settings_form(title: &str, path: &'static str, spec: Spec, put: bool, regen: 
     let slot = util::Slot::new();
     let reload: Rc<RefCell<Option<Rc<dyn Fn(bool)>>>> = Rc::new(RefCell::new(None));
     let rl = reload.clone();
-    let r = util::load(&slot, move || async move { api::get(path, &[]).await }, move |data| {
+    let r = util::load(&slot, move || async move { api::get(path, &[]).await }, move |mut data| {
+        // Seerr answers {} for a Tautulli it hasn't been told about yet: offer its fields anyway.
+        if path == "/settings/tautulli" && data.as_object().is_some_and(|o| o.is_empty()) {
+            data = serde_json::json!({"hostname": "", "port": 8181, "useSsl": false, "urlBase": "", "apiKey": "", "externalUrl": ""});
+        }
         let form = Form::new(data);
         let col = util::vbox(14);
         col.append(&jsonform::fields(&form, &spec, ""));
