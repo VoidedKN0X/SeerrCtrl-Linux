@@ -6,6 +6,7 @@ mod api;
 mod data;
 mod i18n;
 mod notify;
+mod ntfyctrl;
 mod rt;
 mod theme;
 mod ui;
@@ -48,6 +49,8 @@ fn main() -> glib::ExitCode {
         let p = data::prefs::load();
         theme::init("/com/vknxworks/SeerrCtrl", &p.theme, p.wallpaper_colour, p.reduce_transparency);
         install_actions(app);
+        // NtfyCtrl wakes SeerrCtrl for a push or a due check (see ntfyctrl.rs).
+        ntfyctrl::install_action(app, notify::on_wake);
     });
     app.connect_activate(|app| activate(app, !BACKGROUND.swap(false, Ordering::SeqCst)));
     // seerrctrl://movie/603 from the other Ctrl apps, and TMDB or IMDb links handed to SeerrCtrl.
@@ -69,6 +72,17 @@ fn main() -> glib::ExitCode {
 }
 
 fn activate(app: &adw::Application, show: bool) {
+    // Started at login while NtfyCtrl does the background work: hand over (the registration is
+    // brought up to date, the own autostart entry goes) and end.
+    if !show && ui::window::Window::current().is_none() && ntfyctrl::in_use() {
+        let hold = app.hold();
+        rt::spawn_local(async move {
+            rt::run(data::session::load()).await;
+            notify::schedule();
+            drop(hold);
+        });
+        return;
+    }
     if let Some(w) = ui::window::Window::current() {
         if show {
             w.present();
@@ -85,8 +99,13 @@ fn activate(app: &adw::Application, show: bool) {
 fn install_actions(app: &adw::Application) {
     // A notification was tapped: open what it's about ("movie/603", "issue/4", "requests").
     let open = gio::SimpleAction::new("open-route", Some(glib::VariantTy::STRING));
-    open.connect_activate(|_, p| {
+    let a = app.clone();
+    open.connect_activate(move |_, p| {
         let Some(route) = p.and_then(|v| v.str().map(str::to_owned)) else { return };
+        // Tapped after the process that posted it ended (NtfyCtrl started SeerrCtrl for the tap).
+        if ui::window::Window::current().is_none() {
+            activate(&a, true);
+        }
         if let Some(w) = ui::window::Window::current() {
             w.present();
             w.open_route_checked(&route);

@@ -22,7 +22,7 @@ use crate::api::models::{MediaStatus, RequestStatus, issue_type_name, perm};
 use crate::api::{self, J};
 use crate::data::{cache, lock, prefs, session};
 use crate::i18n::{f, pf, t};
-use crate::rt;
+use crate::{ntfyctrl, rt};
 
 pub const CH_MINE: &str = "mine";
 pub const CH_PENDING: &str = "pending";
@@ -409,6 +409,16 @@ pub enum PushStatus {
 }
 
 pub fn push_status() -> PushStatus {
+    if ntfyctrl::in_use() {
+        // NtfyCtrl holds the stream: its state, in the same words.
+        let p = prefs::load();
+        let Some((server, topic)) = p.push_endpoint.as_deref().and_then(ntfyctrl::split_endpoint).filter(|_| p.notify_enabled && p.push_enabled) else { return PushStatus::Idle };
+        return match ntfyctrl::stream_state(&server, &topic).as_deref() {
+            Some("connected") => PushStatus::Connected,
+            Some("waiting") | Some("failed") => PushStatus::Unavailable,
+            _ => PushStatus::Idle,
+        };
+    }
     PUSH_STATE.with(|p| p.get())
 }
 
@@ -438,7 +448,7 @@ pub fn post(n: &Note) {
     // With the app lock on, no titles, names, comments or posters, and no buttons.
     let locked = lock::enabled();
     let (title, text) = if locked { (public_title(n.channel).to_string(), t("Unlock SeerrCtrl to see details").to_string()) } else { (n.title.clone(), n.text.clone()) };
-    let notif = gio::Notification::new(&title);
+    let mut notif = ntfyctrl::Note::new(&title);
     notif.set_body(Some(&text));
     let route_token = tokens().1;
     notif.set_default_action_and_target_value("app.open-route", Some(&format!("{}|{route_token}", n.route).to_variant()));
@@ -455,22 +465,25 @@ pub fn post(n: &Note) {
         notif.add_button_with_target_value(t("Approve"), "app.approve", Some(&target));
         notif.add_button_with_target_value(t("Decline"), "app.decline", Some(&target));
     }
-    app.send_notification(Some(&n.id), &notif);
+    ntfyctrl::send(&app, Some(&n.id), &notif);
     POSTED.with(|p| p.borrow_mut().insert(n.id.clone(), (n.channel, n.route.clone())));
 }
 
 /// A short follow-up in place of a notification (after Approve/Decline), gone after 8 seconds.
 fn replace(id: &str, channel: &'static str, title: &str, text: &str) {
     let Some(app) = app() else { return };
-    let notif = gio::Notification::new(if lock::enabled() { public_title(channel) } else { title });
+    let mut notif = ntfyctrl::Note::new(if lock::enabled() { public_title(channel) } else { title });
     notif.set_body(Some(text));
     notif.set_icon(&gio::ThemedIcon::new(crate::APP_ID));
-    app.send_notification(Some(id), &notif);
+    ntfyctrl::send(&app, Some(id), &notif);
     let id = id.to_string();
+    // Kept running until it's gone again (a process woken by NtfyCtrl would end sooner).
+    let hold = app.hold();
     glib::timeout_add_seconds_local_once(8, move || {
         if let Some(app) = gio::Application::default() {
-            app.withdraw_notification(&id);
+            ntfyctrl::withdraw(&app, &id);
         }
+        drop(hold);
     });
 }
 
@@ -487,7 +500,7 @@ pub fn decide_from_notification(rid: i64, nid: String, title: String, token: Str
     // Signed out since it was posted: never act with whatever account is signed in later.
     if !session::configured() || !same(&token, &tokens().0) {
         if let Some(app) = app() {
-            app.withdraw_notification(&nid);
+            ntfyctrl::withdraw(&app, &nid);
         }
         return;
     }
@@ -496,7 +509,10 @@ pub fn decide_from_notification(rid: i64, nid: String, title: String, token: Str
         replace(&nid, CH_PENDING, &title, t("Open SeerrCtrl and unlock it to approve or decline"));
         return;
     }
+    // Kept running while Seerr is asked (a process NtfyCtrl started for the tap ends soon).
+    let hold = app().map(|a| a.hold());
     rt::spawn_local(async move {
+        let _hold = hold;
         let path = format!("/request/{rid}/{}", if approve { "approve" } else { "decline" });
         let ok = rt::run(async move { api::post0(&path).await.is_ok() }).await;
         let text = match (ok, approve) {
@@ -530,6 +546,14 @@ pub fn schedule() {
         }
     });
     let on = p.notify_enabled && session::configured();
+    if ntfyctrl::in_use() {
+        // NtfyCtrl listens and keeps the time; SeerrCtrl only checks when it's woken.
+        prefs::set_autostart(false);
+        start_push(false);
+        ntfyctrl::register(&registration(&p, on));
+        return;
+    }
+    ntfyctrl::unregister();
     prefs::set_autostart(on);
     if on {
         let every = p.notify_every.max(15);
@@ -540,6 +564,66 @@ pub fn schedule() {
         TIMER.with(|t| t.replace(Some(id)));
     }
     start_push(on && p.push_enabled);
+}
+
+/// What NtfyCtrl does for SeerrCtrl: the push topic and the check interval (as `schedule`).
+fn registration(p: &prefs::Prefs, on: bool) -> ntfyctrl::Registration {
+    let topics = if p.push_enabled { p.push_endpoint.as_deref().and_then(ntfyctrl::split_endpoint).into_iter().collect() } else { vec![] };
+    ntfyctrl::Registration {
+        name: "SeerrCtrl",
+        enabled: on,
+        topics,
+        check_every_min: p.notify_every.max(15),
+        // At login SeerrCtrl checked as soon as it had started.
+        first_check_after_s: 20,
+        extra_checks: vec![],
+        push_min_gap_s: 0,
+        resident: false,
+        background_args: vec![],
+        categories: vec![
+            (CH_MINE.into(), t("Request update").into(), p.notify_mine),
+            (CH_PENDING.into(), t("New request").into(), p.notify_pending),
+            (CH_ISSUES.into(), t("Issue update").into(), p.notify_issues),
+        ],
+        settings_action: String::new(),
+    }
+}
+
+/// NtfyCtrl woke SeerrCtrl: a push on its topic (handled as its own stream did) or a background check.
+pub fn on_wake(trigger: ntfyctrl::Trigger, work: ntfyctrl::Work) {
+    let push = match &trigger {
+        ntfyctrl::Trigger::Push { message, .. } => Some(message.clone()),
+        ntfyctrl::Trigger::Check | ntfyctrl::Trigger::CheckKind(_) => None,
+    };
+    rt::spawn_local(async move {
+        // Woken without a window (service mode): the sign-in isn't loaded yet (the window loads it).
+        if crate::ui::window::Window::current().is_none() {
+            rt::run(session::load()).await;
+        }
+        match push {
+            Some(text) => {
+                let p = prefs::update(|p| p.push_last = glib::real_time() / 1_000_000);
+                if session::configured() && p.notify_enabled && p.push_enabled {
+                    let ev = PushEvent::parse(&text);
+                    if ev.kind == PUSH_TEST {
+                        post(&Note { id: "push-test".into(), channel: CH_MINE, title: t("Push works").into(), text: t("Seerr's webhook can now wake SeerrCtrl through ntfy.").into(), route: "requests".into(), poster: None, request: None });
+                    } else {
+                        run_check(Some(ev)).await;
+                    }
+                }
+            }
+            None => run_check(None).await,
+        }
+        work.finish();
+    });
+}
+
+async fn run_check(push: Option<PushEvent>) {
+    let notes = rt::run(check(push)).await;
+    for n in &notes {
+        post(n);
+    }
+    checked();
 }
 
 /// Stops everything and forgets what was seen: signed out, or the session ended.
@@ -553,7 +637,7 @@ pub fn sign_out() {
     if let Some(app) = app() {
         POSTED.with(|p| {
             for id in p.borrow().keys() {
-                app.withdraw_notification(id);
+                ntfyctrl::withdraw(&app, id);
             }
             p.borrow_mut().clear();
         });
