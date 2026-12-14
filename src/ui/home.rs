@@ -119,7 +119,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         // TabTitle: the wordmark and your picture on top, then the tab's name in 24 semibold.
         let head = util::vbox(0);
         let top = util::hbox(0);
-        top.add_css_class("top-bar");
+        top.add_css_class("seerr-top");
         let wm = wordmark();
         wm.set_hexpand(true);
         top.append(&wm);

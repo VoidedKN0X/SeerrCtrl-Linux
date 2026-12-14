@@ -45,7 +45,9 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 
 /* Main tabs (CtrlTopBar + TabTitle): "SeerrCtrl" small and muted with your picture, then the tab's
    name in 24 semibold. */
-.top-bar { padding: 12px 20px 4px 20px; min-height: 48px; }
+/* "seerr-top", not "top-bar": libadwaita already gives every toolbar view's top bar slot that class, so
+   a rule on .top-bar indented every top bar of the app twice. */
+.seerr-top { padding: 12px 20px 4px 20px; min-height: 48px; }
 .wordmark { font-weight: 600; font-size: 14px; letter-spacing: 0; color: var(--ctrl-muted); }
 .tab-title { font-size: 24px; font-weight: 600; margin: 14px 20px 10px 20px; }
 .profile-button { padding: 2px; min-width: 44px; min-height: 44px; }
@@ -53,8 +55,10 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 
 /* Sub screen top bars (BackBar): a 44 square back button with a thin edge, the title on the left in
    bold (20), a mono subtitle under it. */
-headerbar.ctrl-backbar { padding: 8px 8px 8px 16px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
-headerbar.ctrl-backbar .ctrl-square { margin-right: 14px; }
+/* With the header bar's own 6 a side: the back square 16 from the left, the last action 8 from the right
+   (BackBar: start 16, end 8). */
+headerbar.ctrl-backbar { padding: 8px 2px 8px 10px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
+headerbar.ctrl-backbar .start > .ctrl-square { margin-right: 14px; }
 headerbar.ctrl-backbar .ctrl-square image { -gtk-icon-size: 20px; }
 .back-title { font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
 .back-sub { font-family: monospace; font-size: 12px; color: var(--ctrl-muted); }
