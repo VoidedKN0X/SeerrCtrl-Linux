@@ -278,8 +278,7 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
     let scroll = util::scroll(&util::clamp(&list));
     col.append(&scroll);
     let (p, header) = util::page(t("Users"), &col);
-    let title = adw::WindowTitle::new(t("Users"), "");
-    header.set_title_widget(Some(&title));
+    let title = header.clone();
     struct St {
         sort: RefCell<String>,
         users: RefCell<Vec<Value>>,

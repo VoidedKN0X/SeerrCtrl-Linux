@@ -236,23 +236,24 @@ fn request_row(win: &Window, reqs: &[Value]) -> Option<gtk::Widget> {
     Some(b.upcast())
 }
 
+/// CtrlHeroCard (Pulse, Tonal): no box, a strong mono label row over the big number and a mono line.
 fn hero(win: &Window, n: i64, manager: bool) -> gtk::Widget {
-    let card = util::vbox(6);
+    let card = util::vbox(14);
     card.add_css_class("hero-card");
     util::margins(&card, 6, 20, 6);
     let top = util::hbox(8);
-    let l = util::line(&if manager { t("Waiting for approval") } else { t("Your requests") }.to_uppercase(), &["ctrl-label"]);
+    let l = util::line(&if manager { t("Waiting for approval") } else { t("Your requests") }.to_uppercase(), &["ctrl-label", "strong"]);
     l.set_hexpand(true);
     top.append(&l);
-    top.append(&util::line(&session::app_title().to_uppercase(), &["ctrl-label"]));
+    top.append(&util::line(&session::app_title().to_uppercase(), &["ctrl-label", "strong"]));
     card.append(&top);
-    card.append(&util::label(&n.to_string(), &["hero-value"]));
+    card.append(&util::label(&n.to_string(), &["big-number"]));
     let line = if manager {
         pf(n, "{n} request to approve or decline", "{n} requests to approve or decline", &[("n", &n as &dyn std::fmt::Display)])
     } else {
         pf(n, "{n} request made from your account", "{n} requests made from your account", &[("n", &n as &dyn std::fmt::Display)])
     };
-    card.append(&util::label(&line, &["mono"]));
+    card.append(&util::label(&line, &["mono", "hero-line"]));
     let w = win.clone();
     util::clickable(&card, move || w.select_tab("requests"));
     card.upcast()

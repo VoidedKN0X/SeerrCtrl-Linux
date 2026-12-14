@@ -10,9 +10,11 @@ use serde::{Deserialize, Serialize};
 pub struct Prefs {
     /// "system", "light", "dark" or "black".
     pub theme: String,
-    /// "Colour from wallpaper": the phone's accent instead of the Ctrl violet.
-    pub system_accent: bool,
-    /// Solid panels instead of glass.
+    /// "Colour from wallpaper" (on by default since Ctrl Island): the tones come from the phone's
+    /// accent colour instead of SeerrCtrl's sky blue. A new key, so the old switch (off by default
+    /// before) doesn't carry over, as on Android.
+    pub wallpaper_colour: bool,
+    /// A solid tab bar instead of a see-through one.
     pub reduce_transparency: bool,
     /// Poster size in grids: 0 small, 1 medium, 2 large.
     pub poster_size: u32,
@@ -44,7 +46,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             theme: "system".into(),
-            system_accent: false,
+            wallpaper_colour: true,
             reduce_transparency: false,
             poster_size: 1,
             hide_available: false,

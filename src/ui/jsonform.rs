@@ -158,6 +158,7 @@ pub fn fields(form: &Rc<Form>, spec: &Spec, prefix: &str) -> gtk::Box {
         }
     }
     let group = adw::PreferencesGroup::new();
+    group.add_css_class("ctrl-group");
     let mut nested = vec![];
     for k in ordered {
         let path = full(&k);

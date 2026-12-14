@@ -70,7 +70,7 @@ pub fn card(win: &Window, r: &Value, changed: Rc<dyn Fn()>) -> gtk::Widget {
     outer.add_css_class("card");
     outer.add_css_class("request-card");
     let row = util::hbox(12);
-    util::margins(&row, 12, 12, 0);
+    util::margins(&row, 14, 14, 0);
     let poster_slot = util::vbox(0);
     poster_slot.append(&img::framed(None, 76, 114, "video-x-generic-symbolic", "poster"));
     row.append(&poster_slot);
@@ -137,7 +137,7 @@ pub fn card(win: &Window, r: &Value, changed: Rc<dyn Fn()>) -> gtk::Widget {
     let can_delete = manage || (mine && status == RequestStatus::Pending);
     if (manage && matches!(status, RequestStatus::Pending | RequestStatus::Failed)) || can_edit || can_delete {
         let btns = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(8).row_spacing(8).max_children_per_line(4).build();
-        util::margins(&btns, 0, 12, 12);
+        util::margins(&btns, 0, 14, 14);
         let id = r.i("id");
         if manage && status == RequestStatus::Pending {
             let a = util::icon_text_button("object-select-symbolic", t("Approve"), &["suggested-action"]);
@@ -195,7 +195,7 @@ pub fn card(win: &Window, r: &Value, changed: Rc<dyn Fn()>) -> gtk::Widget {
         outer.append(&btns);
     } else {
         outer.set_margin_bottom(0);
-        row.set_margin_bottom(12);
+        row.set_margin_bottom(14);
     }
     let w = win.clone();
     util::clickable(&row, move || w.open_media(&kind, tmdb));

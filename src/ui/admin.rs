@@ -50,7 +50,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     add(&g, "text-x-generic-symbolic", t("Logs"), t("Server log, filterable by level"), "logs");
     col.append(&g);
     let (p, h) = util::page(t("Server settings"), &util::scroll(&util::clamp(&col)));
-    h.set_title_widget(Some(&adw::WindowTitle::new(t("Server settings"), &session::app_title())));
+    h.set_subtitle(&session::app_title());
     p
 }
 
@@ -258,6 +258,7 @@ fn media_server() -> adw::NavigationPage {
         col.append(&save);
         col.append(&util::label(t("Libraries"), &["heading", "accent"]));
         let libs = adw::PreferencesGroup::new();
+        libs.add_css_class("ctrl-group");
         let scan_box = util::vbox(8);
         scan_box.add_css_class("card");
         scan_box.add_css_class("padded-card");

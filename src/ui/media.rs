@@ -346,12 +346,13 @@ fn action_row(win: &Window, kind: &str, id: i64, d: &Value, status: MediaStatus,
         }
         // Easter egg: poke a title that's already on its way three times and Yoda has a word.
         if !requestable(status) && matches!(status, MediaStatus::Pending | MediaStatus::Processing) {
-            let b = util::icon_text_button("seerr-hourglass-symbolic", status.label(), &["big-button"]);
+            let b = util::icon_text_button("seerr-hourglass-symbolic", status.label(), &["big-button", "outline-button"]);
             let pokes = Cell::new(0);
+            let w = win.clone();
             b.connect_clicked(move |_| {
                 pokes.set(pokes.get() + 1);
                 if pokes.get() % 3 == 0 {
-                    util::toast(t("Patience, young padawan ⏳"));
+                    w.egg_note(t("Patience, young padawan ⏳"));
                 }
             });
             fb.append(&b);
@@ -1063,7 +1064,7 @@ pub fn manage_sheet(_win: &Window, details: &Value, kind: &str, changed: Rc<dyn 
         if let Some(s) = sub {
             r.set_subtitle(&glib::markup_escape_text(s));
         }
-        r.add_prefix(&gtk::Image::from_icon_name(icon));
+        r.add_prefix(&util::row_tile(icon));
         if danger {
             r.add_css_class("error");
         }

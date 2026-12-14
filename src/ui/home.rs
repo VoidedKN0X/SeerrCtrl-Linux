@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! The tabs on the floating glass bar (MainScreen.kt): Discover, Search, Requests, Issues and More,
+//! The tabs on the floating pill tab bar (MainScreen.kt): Discover, Search, Requests, Issues and More,
 //! with your picture at the top right opening You.
 
 use std::rc::Rc;
@@ -14,34 +14,98 @@ use crate::rt;
 use crate::ui::window::Window;
 use crate::ui::{discover, issues, more, requests, search, util, you};
 
-/// The SEERR/CTRL wordmark of the Ctrl apps.
-fn wordmark() -> gtk::Box {
-    let b = util::hbox(0);
-    let a = gtk::Label::new(Some("SEERR"));
-    a.add_css_class("wordmark");
-    let c = gtk::Label::new(Some("/CTRL"));
-    c.add_css_class("wordmark");
-    c.add_css_class("wordmark-accent");
-    b.append(&a);
-    b.append(&c);
-    b
+/// The wordmark (CtrlWordmark): "SeerrCtrl" in the title-small size, in the muted tone.
+fn wordmark() -> gtk::Label {
+    let l = gtk::Label::new(Some("SeerrCtrl"));
+    l.add_css_class("wordmark");
+    l.set_xalign(0.0);
+    l
 }
 
-/// Your picture (initials until it loads), with a dot when connected; opens You.
+/// Your picture (initials until it loads), with an accent dot when connected; opens You.
 pub fn profile_button(win: &Window) -> gtk::Button {
     let me = session::me();
     let name = session::display_name();
-    let av = crate::ui::img::avatar(session::avatar(me.s("avatar").as_deref()), &name, 34);
-    let b = gtk::Button::builder().child(&av).css_classes(["flat", "circular", "profile-button"]).tooltip_text(t("You")).build();
+    let av = crate::ui::img::avatar(session::avatar(me.s("avatar").as_deref()), &name, 44);
+    let o = gtk::Overlay::new();
+    o.set_child(Some(&av));
+    if session::configured() {
+        let dot = gtk::Box::builder().css_classes(["profile-dot"]).halign(gtk::Align::End).valign(gtk::Align::End).build();
+        o.add_overlay(&dot);
+    }
+    let b = gtk::Button::builder().child(&o).css_classes(["flat", "circular", "profile-button"]).tooltip_text(t("You")).valign(gtk::Align::Center).build();
     let w = win.clone();
     b.connect_clicked(move |_| w.push(&you::page(&w)));
     b
 }
 
+/// The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs, centred, in the see-through
+/// bar tone with a thin edge and a soft shadow. The selected tab is a soft pill of a deeper accent tone
+/// with its icon and name; the others show just their icon. Badges follow the stack's badge numbers.
+fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static str)]) -> gtk::Box {
+    let bar = util::hbox(2);
+    bar.add_css_class("ctrl-tabbar");
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    let mut parts: Vec<(&'static str, gtk::Button, gtk::Image, gtk::Label)> = vec![];
+    for (name, title, icon_name) in tabs {
+        let img = gtk::Image::from_icon_name(icon_name);
+        let badge = gtk::Label::builder().css_classes(["tab-badge"]).halign(gtk::Align::End).valign(gtk::Align::Start).visible(false).build();
+        let io = gtk::Overlay::new();
+        io.set_child(Some(&img));
+        io.add_overlay(&badge);
+        if let Some(page) = stack.child_by_name(name).map(|c| stack.page(&c)) {
+            let set = {
+                let badge = badge.clone();
+                move |p: &adw::ViewStackPage| {
+                    let n = p.badge_number();
+                    badge.set_label(&if n > 99 { "99+".to_string() } else { n.to_string() });
+                    badge.set_visible(n > 0);
+                }
+            };
+            set(&page);
+            page.connect_badge_number_notify(set);
+        }
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let inner = util::hbox(8);
+        inner.set_halign(gtk::Align::Center);
+        inner.append(&io);
+        inner.append(&label);
+        let b = gtk::Button::builder().child(&inner).css_classes(["ctrl-tab"]).tooltip_text(*title).build();
+        b.update_property(&[gtk::accessible::Property::Label(title)]);
+        let (st, n) = (stack.clone(), *name);
+        b.connect_clicked(move |_| {
+            if st.visible_child_name().as_deref() != Some(n) {
+                util::haptic("button-pressed");
+            }
+            st.set_visible_child_name(n);
+        });
+        bar.append(&b);
+        parts.push((name, b, img, label));
+    }
+    let update = move |st: &adw::ViewStack| {
+        let cur = st.visible_child_name();
+        for (name, b, img, label) in &parts {
+            let sel = cur.as_deref() == Some(*name);
+            if sel {
+                b.add_css_class("selected");
+            } else {
+                b.remove_css_class("selected");
+            }
+            img.set_pixel_size(if sel { 18 } else { 21 });
+            label.set_visible(sel);
+            b.set_has_tooltip(!sel);
+        }
+    };
+    update(stack);
+    stack.connect_visible_child_name_notify(update);
+    bar
+}
+
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
     let show_issues = session::can_any(&[perm::MANAGE_ISSUES, perm::VIEW_ISSUES, perm::CREATE_ISSUES]);
-    let mut tabs: Vec<(&str, &str, &str, gtk::Widget)> = vec![
+    let mut tabs: Vec<(&'static str, &'static str, &'static str, gtk::Widget)> = vec![
         ("discover", t("Discover"), "seerr-compass-symbolic", discover::view(win)),
         ("search", t("Search"), "system-search-symbolic", search::view(win)),
         ("requests", t("Requests"), "seerr-film-symbolic", requests::view(win, None)),
@@ -50,39 +114,36 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         tabs.push(("issues", t("Issues"), "seerr-issue-symbolic", issues::view(win)));
     }
     tabs.push(("more", t("More"), "view-more-horizontal-symbolic", more::view(win)));
-    let mut headers = vec![];
+    let mut switchers = vec![];
     for (name, title, icon, content) in &tabs {
-        let h = adw::HeaderBar::new();
-        h.set_title_widget(Some(&adw::WindowTitle::new(title, "")));
-        h.pack_start(&wordmark());
-        h.pack_end(&profile_button(win));
+        // TabTitle: the wordmark and your picture on top, then the tab's name in 24 semibold.
+        let head = util::vbox(0);
+        let top = util::hbox(0);
+        top.add_css_class("top-bar");
+        let wm = wordmark();
+        wm.set_hexpand(true);
+        top.append(&wm);
+        // Tablets, foldables and landscape: the tabs move up here, the floating bar goes.
+        let sw = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).visible(false).build();
+        top.append(&sw);
+        top.append(&profile_button(win));
+        head.append(&top);
+        let tl = util::line(title, &["tab-title"]);
+        head.append(&tl);
         let tv = adw::ToolbarView::new();
-        tv.add_top_bar(&h);
+        tv.add_top_bar(&head);
         tv.set_content(Some(content));
         stack.add_titled_with_icon(&tv, Some(name), title, icon);
-        headers.push(h);
+        switchers.push(sw);
     }
-    let switcher = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
-    let bar = util::hbox(0);
-    bar.add_css_class("ctrl-tabbar");
-    bar.set_halign(gtk::Align::Center);
-    bar.set_valign(gtk::Align::End);
-    bar.append(&switcher);
+    let bar = tab_bar(&stack, &tabs.iter().map(|(n, t, i, _)| (*n, *t, *i)).collect::<Vec<_>>());
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
     overlay.add_overlay(&bar);
-    // Tablets, foldables and landscape: the tabs move to the header, the floating bar goes.
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
     wide.add_setter(&bar, "visible", Some(&false.to_value()));
-    for (h, (_, title, _, _)) in headers.iter().zip(tabs.iter()) {
-        let top = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).visible(false).build();
-        let name = adw::WindowTitle::new(title, "");
-        let tb = util::hbox(0);
-        tb.append(&name);
-        tb.append(&top);
-        h.set_title_widget(Some(&tb));
-        wide.add_setter(&top, "visible", Some(&true.to_value()));
-        wide.add_setter(&name, "visible", Some(&false.to_value()));
+    for sw in &switchers {
+        wide.add_setter(sw, "visible", Some(&true.to_value()));
     }
     win.widget().add_breakpoint(wide);
     // Badges: requests to approve, open issues.

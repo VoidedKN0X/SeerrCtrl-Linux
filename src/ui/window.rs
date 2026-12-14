@@ -23,6 +23,8 @@ struct Inner {
     win: adw::ApplicationWindow,
     nav: adw::NavigationView,
     toasts: adw::ToastOverlay,
+    /// Over everything: the easter egg's bubble.
+    eggs: gtk::Overlay,
     /// "app" (the screens) or "lock" (the lock screen over them).
     layers: gtk::Stack,
     tabs: RefCell<Option<adw::ViewStack>>,
@@ -48,8 +50,10 @@ impl Window {
         toasts.set_child(Some(&nav));
         let layers = gtk::Stack::new();
         layers.add_named(&toasts, Some("app"));
+        let eggs = gtk::Overlay::new();
+        eggs.set_child(Some(&layers));
         layers.set_transition_type(gtk::StackTransitionType::Crossfade);
-        let win = adw::ApplicationWindow::builder().application(app).title("SeerrCtrl").default_width(420).default_height(860).width_request(360).height_request(294).content(&layers).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("SeerrCtrl").default_width(420).default_height(860).width_request(360).height_request(294).content(&eggs).build();
         // With notifications on, closing the window keeps SeerrCtrl checking in the background.
         win.connect_close_request(|w| {
             let p = prefs::load();
@@ -83,6 +87,7 @@ impl Window {
             win,
             nav,
             toasts,
+            eggs,
             layers,
             tabs: RefCell::new(None),
             signed_in: Cell::new(false),
@@ -124,6 +129,21 @@ impl Window {
     }
     pub fn pop(&self) {
         self.0.nav.pop();
+    }
+    /// An easter egg's note (EasterEgg.kt, EggKind.Note): [text] pops up in a small bubble at the top
+    /// with a tick, stays for a moment and fades away by itself. It never changes any data.
+    pub fn egg_note(&self, text: &str) {
+        let l = gtk::Label::builder().label(text).css_classes(["egg-note"]).halign(gtk::Align::Center).valign(gtk::Align::Start).can_target(false).wrap(true).justify(gtk::Justification::Center).build();
+        self.0.eggs.add_overlay(&l);
+        crate::ui::util::haptic("button-held");
+        let (eggs, l2) = (self.0.eggs.clone(), l.clone());
+        glib::timeout_add_local_once(std::time::Duration::from_millis(2200), move || {
+            let target = adw::PropertyAnimationTarget::new(&l2, "opacity");
+            let a = adw::TimedAnimation::new(&l2, 1.0, 0.0, 500, target);
+            let (eggs, l3) = (eggs.clone(), l2.clone());
+            a.connect_done(move |_| eggs.remove_overlay(&l3));
+            a.play();
+        });
     }
     pub fn toast(&self, text: &str) {
         let t = adw::Toast::new(text);

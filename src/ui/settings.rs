@@ -47,14 +47,6 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     g.add(&util::choice_row(Some("view-grid-symbolic"), t("Poster size"), &[t("Small"), t("Medium"), t("Large")], p.poster_size.min(2), |i| {
         prefs::update(|p| p.poster_size = i);
     }));
-    g.add(&util::switch_row(Some("applications-graphics-symbolic"), t("Colour from wallpaper"), Some(t("Use your wallpaper's colour as the accent instead of this app's own")), p.system_accent, |on| {
-        let p = prefs::update(|p| p.system_accent = on);
-        crate::theme::set_options(p.system_accent, p.reduce_transparency);
-    }));
-    g.add(&util::switch_row(Some("view-dual-symbolic"), t("Reduce transparency"), Some(t("Solid panels instead of glass, nothing blurred")), p.reduce_transparency, |on| {
-        let p = prefs::update(|p| p.reduce_transparency = on);
-        crate::theme::set_options(p.system_accent, p.reduce_transparency);
-    }));
     col.append(&g);
     col.append(&notifications(win, &p));
     // Privacy and security
@@ -105,6 +97,15 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             prefs::update(|p| p.lock_again = prefs::LOCK_AGAIN[i as usize].0.into());
         }));
     }
+    // "Colour from wallpaper" and "Reduce transparency" sit at the end of Privacy and security, as on Android.
+    g.add(&util::switch_row(Some("applications-graphics-symbolic"), t("Colour from wallpaper"), Some(t("Use your wallpaper's colour as the accent instead of this app's own")), p.wallpaper_colour, |on| {
+        let p = prefs::update(|p| p.wallpaper_colour = on);
+        crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
+    }));
+    g.add(&util::switch_row(Some("view-dual-symbolic"), t("Reduce transparency"), Some(t("Solid panels instead of glass, nothing blurred")), p.reduce_transparency, |on| {
+        let p = prefs::update(|p| p.reduce_transparency = on);
+        crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
+    }));
     g.add(&util::switch_row(Some("avatar-default-symbolic"), t("Profile pictures from Gravatar and Plex"), Some(t("Gravatar and Plex see your IP address and whose profiles you look at. Off shows initials instead")), p.external_avatars, |on| {
         prefs::update(|p| p.external_avatars = on);
     }));
@@ -183,7 +184,7 @@ fn push_rows(win: &Window, g: &adw::PreferencesGroup, p: &prefs::Prefs) {
     if !p.push_enabled {
         // The ntfy server to use (ntfy.sh, or your own).
         let e = adw::EntryRow::builder().title(t("ntfy server")).text(&p.push_server).show_apply_button(true).build();
-        e.add_prefix(&gtk::Image::from_icon_name("network-server-symbolic"));
+        e.add_prefix(&util::row_tile("network-server-symbolic"));
         e.connect_apply(|e| {
             let s = api::normalize(&e.text());
             if !s.is_empty() {
@@ -204,7 +205,7 @@ fn push_rows(win: &Window, g: &adw::PreferencesGroup, p: &prefs::Prefs) {
         let w = win.clone();
         g.add(&util::nav_row(Some("network-server-symbolic"), t("Set up Seerr's webhook"), Some(t("The webhook address and JSON payload to give Seerr")), move || w.push(&push_setup(&w))));
         let row = adw::ActionRow::builder().title(t("Send a test push")).subtitle(t("Posts to your push address, like Seerr will, and shows a test notification when it arrives")).activatable(true).build();
-        row.add_prefix(&gtk::Image::from_icon_name("mail-send-symbolic"));
+        row.add_prefix(&util::row_tile("mail-send-symbolic"));
         row.connect_activated(move |_| {
             let e = endpoint.clone();
             rt::spawn_local(async move {

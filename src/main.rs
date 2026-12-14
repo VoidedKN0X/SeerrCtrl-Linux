@@ -20,21 +20,33 @@ static BACKGROUND: AtomicBool = AtomicBool::new(false);
 
 pub const APP_ID: &str = "com.vknxworks.SeerrCtrl";
 
+/// SEERRCTRL_TEST=1: a test instance for checking screens on a device. It has its own app id (so it
+/// never talks to a running SeerrCtrl) and keeps its "keyring" in a file in its data folder, so it
+/// never reads or writes the real keyring. Use it with temporary XDG_CONFIG/DATA/CACHE_HOME folders.
+pub fn test_mode() -> bool {
+    static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *T.get_or_init(|| std::env::var("SEERRCTRL_TEST").is_ok_and(|v| v == "1"))
+}
+
+/// The application id in use: APP_ID, or its .Test twin in test mode.
+pub fn app_id() -> &'static str {
+    if test_mode() { "com.vknxworks.SeerrCtrl.Test" } else { APP_ID }
+}
+
 fn main() -> glib::ExitCode {
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("SEERRCTRL_LOG").unwrap_or_else(|_| "warn,seerrctrl=info".into()))
         .init();
     let _ = rt::rt();
     gio::resources_register_include!("seerrctrl.gresource").expect("bundled resources");
-    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
+    let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
     app.connect_startup(|app| {
         // Icons ship inside the binary, so the phone's icon theme needn't have them.
         if let Some(d) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&d).add_resource_path("/com/vknxworks/SeerrCtrl/icons");
         }
         let p = data::prefs::load();
-        theme::init("/com/vknxworks/SeerrCtrl", &p.theme);
-        theme::set_options(p.system_accent, p.reduce_transparency);
+        theme::init("/com/vknxworks/SeerrCtrl", &p.theme, p.wallpaper_colour, p.reduce_transparency);
         install_actions(app);
     });
     app.connect_activate(|app| activate(app, !BACKGROUND.swap(false, Ordering::SeqCst)));

@@ -87,9 +87,18 @@ It installs into your own `~/.local` (no root): the app, its icon and its app-gr
   pictures, saved Discover page and notification state from the phone.
 - **Back up and restore settings** to a file: poster size, browsing and notification choices, never
   your server, sign-in, PIN or certificate.
-- **Appearance**: System, Light, Dark or Pure black theme, poster size, colour from the system
-  accent, reduce transparency; the floating glass tab bar of the Ctrl apps; tablet and landscape
+- **Ctrl Tonal look**, as in SeerrCtrl 1.19 for Android: every screen built from deep tones of one
+  colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one
+  tone above the background with icons in small tiles, the hero on Discover as a big number with no
+  box, Android's back bar on every sub screen, and the floating pill tab bar (see-through in the bar
+  tone; the selected tab on a soft accent pill with its name). Dark and light follow Phosh's
+  dark-style setting or your choice (System, Light, Dark, Pure black). **Colour from wallpaper** (on
+  by default) takes the tones from the phone's accent colour, otherwise from SeerrCtrl's sky blue;
+  **Reduce transparency** makes the tab bar solid. Switches and tabs tick through feedbackd. System
+  fonts only (the phone's monospace font for labels and figures). Poster size; tablet and landscape
   layout with the tabs in the header.
+- **A hidden easter egg**: tap the "Pending"/"Requested" button of a title that's already on its way
+  three times.
 - **In English, Dutch, French or German**, following your phone's language.
 
 ## Build
@@ -101,6 +110,13 @@ PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the ph
 scripts/make-release.sh                          # the release tarball
 cargo run                                        # run on this computer for testing
 ```
+
+For checking screens on a device: `SEERRCTRL_TEST=1` runs a test instance with its own app id
+(`com.vknxworks.SeerrCtrl.Test`) that keeps its sign-in in a file in its data folder instead of the
+keyring (use it with temporary `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME`);
+`SEERRCTRL_TAB=discover|search|requests|issues|more` and `SEERRCTRL_PAGE=you|settings|admin|users|…`
+open a screen directly. `scripts/make-icon.py <SeerrCtrl>/app/src/main/res/ data/icons/com.vknxworks.SeerrCtrl.png night`
+makes the app icon from the Android launcher icon.
 
 Translations come from the Android app's strings: `python3 -I scripts/i18n.py table . <SeerrCtrl>/app/src/main/res`
 (with `data/i18n/manual-*.json` for the few strings only this version has).
@@ -117,4 +133,11 @@ battery-restriction setting and asking Android for notification permission (Linu
 opening links in an in-app browser tab (no web view is used; links open in your browser), a share
 sheet (Phosh has none: pass or paste the link instead), and requiring the phone to be unlocked for
 Approve/Decline on a notification (Phosh doesn't offer that to apps; with the app lock on there are
-no buttons at all).
+no buttons at all). **Colour from wallpaper**: Phosh offers apps no wallpaper colours (Material You), so
+SeerrCtrl works its tones out from the accent colour chosen in the phone's settings (libadwaita's
+system accent) the same way Android does from its own colour. **The tab bar's blur**: GTK can't blur
+what scrolls under a widget, so the bar is see-through in its tone without the blur. **The app icon**
+is the Android one on its tile (with the dark-mode drawing): a desktop icon can't change with the
+theme, and Phosh has no themed (monochrome) icons. **The theme choice** (System, Light, Dark, Pure
+black) is kept from earlier versions: SeerrCtrl for Android simply follows the phone's light or dark
+mode, which "System" (the default) does here.

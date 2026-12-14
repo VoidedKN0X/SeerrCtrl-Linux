@@ -98,7 +98,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let w = win.clone();
     g.add(&util::nav_row(Some("preferences-system-symbolic"), t("Settings"), Some(t("Appearance, notifications, privacy and security, browsing")), move || w.push(&settings::page(&w))));
     let out = adw::ActionRow::builder().title(t("Log out")).activatable(true).build();
-    out.add_prefix(&gtk::Image::from_icon_name("system-log-out-symbolic"));
+    out.add_prefix(&util::row_tile("system-log-out-symbolic"));
     out.add_css_class("error");
     let w = win.clone();
     out.connect_activated(move |_| {

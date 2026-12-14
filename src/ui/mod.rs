@@ -32,6 +32,8 @@ pub fn debug_page(w: &window::Window, p: &str) {
         "pin:enable" => lock::request(w, lock::PinRequest::Enable, |_| {}),
         "pin:disable" => lock::request(w, lock::PinRequest::Disable, |_| {}),
         "usersettings" => w.push(&users::user_settings(w, 1)),
+        // The easter egg's bubble, to check how it looks.
+        "egg" => w.egg_note(crate::i18n::t("Patience, young padawan ⏳")),
         other if other.starts_with("admin:") => w.push(&admin::section_page(w, &other[6..])),
         other if other.starts_with("req:") || other.starts_with("manage:") || other.starts_with("report:") => {
             let (what, rest) = other.split_once(':').unwrap();

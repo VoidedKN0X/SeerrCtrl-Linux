@@ -117,9 +117,10 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     url.connect_changed(move |_| s2.error.set_visible(false));
     let (p, header) = util::page("SeerrCtrl", &stack);
     header.set_show_title(false);
-    let back = util::icon_button("go-previous-symbolic", t("Back"));
+    let back = util::square("go-previous-symbolic", t("Back"));
+    back.set_valign(gtk::Align::Center);
     back.set_visible(false);
-    header.pack_start(&back);
+    header.hb.pack_start(&back);
     let s2 = s.clone();
     back.connect_clicked(move |b| {
         stop_job(&s2);

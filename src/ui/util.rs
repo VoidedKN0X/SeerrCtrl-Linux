@@ -128,13 +128,101 @@ pub fn clamp(child: &impl IsA<gtk::Widget>) -> adw::Clamp {
     adw::Clamp::builder().maximum_size(760).tightening_threshold(600).child(child).build()
 }
 
-/// A page with a header bar (back button included) and `child` under it.
-pub fn page(title: &str, child: &impl IsA<gtk::Widget>) -> (adw::NavigationPage, adw::HeaderBar) {
-    let header = adw::HeaderBar::new();
+/// A sub screen's top bar (CtrlBackBar / BackBar in Common.kt): a 44 square back button with a thin
+/// edge, the title in bold on the left with an optional mono subtitle under it, and the screen's own
+/// actions on the right.
+#[derive(Clone)]
+pub struct BackBar {
+    pub hb: adw::HeaderBar,
+    pub back: gtk::Button,
+    title: gtk::Label,
+    subtitle: gtk::Label,
+}
+
+impl BackBar {
+    pub fn new(title: &str) -> BackBar {
+        let hb = adw::HeaderBar::builder().show_back_button(false).show_start_title_buttons(false).show_end_title_buttons(false).css_classes(["ctrl-backbar"]).build();
+        hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
+        let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["ctrl-square"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
+        hb.pack_start(&back);
+        let tl = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
+        let sl = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-sub"]).visible(false).build();
+        let tb = vbox(0);
+        tb.set_valign(gtk::Align::Center);
+        tb.append(&tl);
+        tb.append(&sl);
+        hb.pack_start(&tb);
+        let me = BackBar { hb, back, title: tl, subtitle: sl };
+        me.set_title(title);
+        me
+    }
+
+    pub fn set_title(&self, text: &str) {
+        self.title.set_label(text);
+        self.title.set_visible(!text.is_empty());
+    }
+
+    pub fn set_subtitle(&self, text: &str) {
+        self.subtitle.set_label(text);
+        self.subtitle.set_visible(!text.is_empty());
+    }
+
+    /// Hides the title (and subtitle): the screen shows its own.
+    pub fn set_show_title(&self, on: bool) {
+        if let Some(p) = self.title.parent() {
+            p.set_visible(on);
+        }
+    }
+
+    /// The screen's own actions, on the right (the last one added sits furthest left).
+    pub fn pack_end(&self, w: &impl IsA<gtk::Widget>) {
+        self.hb.pack_end(w);
+    }
+
+    /// Android puts every action on the right; kept for callers that add a leading action.
+    pub fn pack_start(&self, w: &impl IsA<gtk::Widget>) {
+        self.hb.pack_end(w);
+    }
+}
+
+/// A page with Android's back bar and `child` under it. The bar's title follows the page's title;
+/// the back button shows only when there is a page to go back to.
+pub fn page(title: &str, child: &impl IsA<gtk::Widget>) -> (adw::NavigationPage, BackBar) {
+    let bar = BackBar::new(title);
     let tv = adw::ToolbarView::new();
-    tv.add_top_bar(&header);
+    tv.add_top_bar(&bar.hb);
     tv.set_content(Some(child));
-    (adw::NavigationPage::builder().title(title).child(&tv).build(), header)
+    let p = adw::NavigationPage::builder().title(title).child(&tv).build();
+    let b = bar.clone();
+    p.connect_title_notify(move |p| b.set_title(&p.title()));
+    let b = bar.clone();
+    p.connect_showing(move |p| {
+        let has_prev = p.parent().and_downcast::<adw::NavigationView>().is_some_and(|nv| nv.previous_page(p).is_some());
+        b.back.set_visible(has_prev);
+    });
+    (p, bar)
+}
+
+/// A light haptic tick through feedbackd (Phosh's haptics), like Android's HapticFeedback.
+pub fn haptic(event: &'static str) {
+    thread_local! {
+        static FEEDBACK: RefCell<Option<gtk::gio::DBusProxy>> = const { RefCell::new(None) };
+    }
+    let send = move |p: &gtk::gio::DBusProxy| {
+        let hints = glib::VariantDict::new(None).end();
+        p.call("TriggerFeedback", Some(&(crate::app_id(), event, hints, -1i32).to_variant()), gtk::gio::DBusCallFlags::NONE, 1000, gtk::gio::Cancellable::NONE, |_| {});
+    };
+    match FEEDBACK.with(|f| f.borrow().clone()) {
+        Some(p) => send(&p),
+        None => {
+            gtk::gio::DBusProxy::for_bus(gtk::gio::BusType::Session, gtk::gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES | gtk::gio::DBusProxyFlags::DO_NOT_CONNECT_SIGNALS, None, "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", gtk::gio::Cancellable::NONE, move |r| {
+                if let Ok(p) = r {
+                    send(&p);
+                    FEEDBACK.with(|f| f.replace(Some(p)));
+                }
+            });
+        }
+    }
 }
 
 pub fn spinner() -> gtk::Widget {
@@ -500,13 +588,23 @@ pub fn on_pull(s: &gtk::ScrolledWindow, f: impl Fn() + 'static) {
     });
 }
 
-/// A titled group of rows, as in the settings of every Ctrl app.
+/// A titled group of rows, as in the settings of every Ctrl app (SettingsKit.Group): a 28px block
+/// in the card tone with the mono, upper-case label above it.
 pub fn group(title: Option<&str>) -> adw::PreferencesGroup {
     let g = adw::PreferencesGroup::new();
+    g.add_css_class("ctrl-group");
     if let Some(t) = title {
-        g.set_title(&glib::markup_escape_text(t));
+        g.set_title(&glib::markup_escape_text(&t.to_uppercase()));
     }
     g
+}
+
+/// A row's icon in its small rounded tile (GroupRow: 36, corners 12, the raised tone).
+pub fn row_tile(name: &str) -> gtk::Image {
+    let i = gtk::Image::from_icon_name(name);
+    i.add_css_class("row-tile");
+    i.set_valign(gtk::Align::Center);
+    i
 }
 
 /// A row that opens something: icon, title, subtitle, chevron.
@@ -516,7 +614,7 @@ pub fn nav_row(icon: Option<&str>, title: &str, subtitle: Option<&str>, f: impl 
         r.set_subtitle(&glib::markup_escape_text(s));
     }
     if let Some(i) = icon {
-        r.add_prefix(&gtk::Image::from_icon_name(i));
+        r.add_prefix(&row_tile(i));
     }
     r.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
     r.connect_activated(move |_| f());
@@ -531,20 +629,25 @@ pub fn info_row(icon: Option<&str>, title: &str, subtitle: Option<&str>) -> adw:
         r.set_subtitle_selectable(true);
     }
     if let Some(i) = icon {
-        r.add_prefix(&gtk::Image::from_icon_name(i));
+        r.add_prefix(&row_tile(i));
     }
     r
 }
 
+/// A switch row (CtrlSwitch): the accent when on with a white knob, and a light tick when flipped.
 pub fn switch_row(icon: Option<&str>, title: &str, subtitle: Option<&str>, on: bool, f: impl Fn(bool) + 'static) -> adw::SwitchRow {
     let r = adw::SwitchRow::builder().title(glib::markup_escape_text(title)).active(on).build();
     if let Some(s) = subtitle {
         r.set_subtitle(&glib::markup_escape_text(s));
     }
     if let Some(i) = icon {
-        r.add_prefix(&gtk::Image::from_icon_name(i));
+        r.add_prefix(&row_tile(i));
     }
-    r.connect_active_notify(move |r| f(r.is_active()));
+    r.connect_active_notify(move |r| {
+        // A tick (on) or a click (off), like the system switches (islandToggle).
+        haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+        f(r.is_active())
+    });
     r
 }
 
@@ -552,7 +655,7 @@ pub fn switch_row(icon: Option<&str>, title: &str, subtitle: Option<&str>, on: b
 pub fn choice_row(icon: Option<&str>, title: &str, options: &[&str], selected: u32, f: impl Fn(u32) + 'static) -> adw::ComboRow {
     let r = adw::ComboRow::builder().title(glib::markup_escape_text(title)).model(&gtk::StringList::new(options)).selected(selected).build();
     if let Some(i) = icon {
-        r.add_prefix(&gtk::Image::from_icon_name(i));
+        r.add_prefix(&row_tile(i));
     }
     r.connect_selected_notify(move |r| f(r.selected()));
     r

@@ -85,7 +85,7 @@ pub fn view(win: &Window) -> gtk::Widget {
                         let name = r.s("name").unwrap_or_default();
                         let id = r.i("id");
                         let row = adw::ActionRow::builder().title(glib::markup_escape_text(&name)).activatable(true).build();
-                        row.add_prefix(&gtk::Image::from_icon_name(if keyword { "seerr-tag-symbolic" } else { "seerr-briefcase-symbolic" }));
+                        row.add_prefix(&util::row_tile(if keyword { "seerr-tag-symbolic" } else { "seerr-briefcase-symbolic" }));
                         let lead = util::line(&format!("#{id}"), &["mono", "dim-label", "caption"]);
                         row.add_prefix(&lead);
                         if let Some(c) = r.s("origin_country") {
