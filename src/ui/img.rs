@@ -51,6 +51,9 @@ pub async fn texture(url: String) -> Option<gdk::Texture> {
         let bytes = match tokio::fs::read(&path).await {
             Ok(b) if !b.is_empty() => b,
             _ => {
+                // At most 6 downloads at a time, however fast a long list scrolls.
+                static GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(6);
+                let _turn = GATE.acquire().await.ok()?;
                 let b = crate::api::api().image_bytes(&u).await.ok()?;
                 let _ = tokio::fs::create_dir_all(dir()).await;
                 let _ = tokio::fs::write(&path, &b).await;

@@ -70,10 +70,11 @@ pub async fn tile(kind: &str, id: i64) -> Option<Tile> {
     Tile::from(&v)
 }
 
-/// Tiles for (type, tmdbId) pairs, fetched in parallel.
+/// Tiles for (type, tmdbId) pairs, fetched in order, at most 6 at a time (a long list never opens
+/// hundreds of connections at once).
 pub async fn tiles_for(items: Vec<(String, i64)>) -> Vec<Tile> {
-    let futs = items.into_iter().map(|(k, id)| async move { tile(&k, id).await });
-    futures_util::future::join_all(futs).await.into_iter().flatten().collect()
+    use futures_util::StreamExt;
+    futures_util::stream::iter(items.into_iter().map(|(k, id)| async move { tile(&k, id).await })).buffered(6).filter_map(|t| async move { t }).collect().await
 }
 
 // ---------- the saved Discover page ----------
