@@ -261,7 +261,7 @@ fn hero(win: &Window, n: i64, manager: bool) -> gtk::Widget {
 
 pub fn view(win: &Window) -> gtk::Widget {
     let col = util::vbox(0);
-    col.set_margin_bottom(120);
+    col.set_margin_bottom(104);
     let note = util::hbox(6);
     util::margins(&note, 4, 20, 4);
     let nl = util::label(t("Couldn't reach your server. This is the Discover page saved on your phone."), &["caption", "dim-label"]);

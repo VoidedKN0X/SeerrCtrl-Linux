@@ -558,7 +558,7 @@ pub fn poster_grid() -> gtk::FlowBox {
     f.set_max_children_per_line(12);
     f.set_min_children_per_line(2);
     f.set_valign(gtk::Align::Start);
-    margins(&f, 8, 16, 120);
+    margins(&f, 8, 16, 104);
     f
 }
 

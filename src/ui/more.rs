@@ -12,7 +12,7 @@ use crate::ui::{admin, calendar, users, util};
 
 pub fn view(win: &Window) -> gtk::Widget {
     let col = util::vbox(18);
-    util::margins(&col, 12, 16, 120);
+    util::margins(&col, 12, 16, 104);
     let g = util::group(None);
     let w = win.clone();
     g.add(&util::nav_row(Some("user-bookmarks-symbolic"), t("Watchlist"), None, move || w.push(&users::watchlist(&w, session::user_id()))));

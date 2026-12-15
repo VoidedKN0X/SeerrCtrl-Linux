@@ -286,7 +286,7 @@ pub fn view(win: &Window, user_id: Option<i64>) -> gtk::Widget {
     let mtype = Rc::new(RefCell::new("all".to_string()));
     let col = util::vbox(0);
     let list = util::vbox(10);
-    util::margins(&list, 10, 16, 120);
+    util::margins(&list, 10, 16, 104);
     let scroll = util::scroll(&util::clamp(&list));
     struct St {
         items: RefCell<Vec<Value>>,

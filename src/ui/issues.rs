@@ -85,7 +85,7 @@ pub fn view(win: &Window) -> gtk::Widget {
     let sort = Rc::new(RefCell::new("added".to_string()));
     let col = util::vbox(0);
     let list = util::vbox(10);
-    util::margins(&list, 10, 16, 120);
+    util::margins(&list, 10, 16, 104);
     let scroll = util::scroll(&util::clamp(&list));
     let items: Rc<RefCell<Vec<Value>>> = Rc::new(RefCell::new(vec![]));
     let total = Rc::new(Cell::new(-1i64));

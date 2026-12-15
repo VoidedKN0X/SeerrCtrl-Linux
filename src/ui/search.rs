@@ -27,7 +27,7 @@ fn shortcuts(win: &Window) -> gtk::Widget {
         let w = win.clone();
         g.add(&util::nav_row(Some(icon), title, sub, move || browse::open(&w, Spec { title: title.into(), path: path.into(), params: vec![] })));
     }
-    util::margins(&g, 8, 16, 120);
+    util::margins(&g, 8, 16, 104);
     util::scroll(&util::clamp(&g)).upcast()
 }
 
@@ -106,7 +106,7 @@ pub fn view(win: &Window) -> gtk::Widget {
                     if items.is_empty() {
                         b.append(&util::empty("system-search-symbolic", t("No matches")));
                     } else {
-                        util::margins(&list, 8, 16, 120);
+                        util::margins(&list, 8, 16, 104);
                         b.append(&list);
                     }
                     util::scroll(&util::clamp(&b)).upcast()
