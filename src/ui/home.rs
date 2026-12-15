@@ -66,9 +66,9 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
             set(&page);
             page.connect_badge_number_notify(set);
         }
-        // The selected tab's name gives way (ellipsized) before the bar gets wider than the screen
-        // (French, German, large text).
-        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
+        // The selected tab's name shows only when it fits whole (CtrlBottomBar); where it doesn't (Dutch
+        // and French with five tabs, large text) the tab shows just its icon, never a cut-off name.
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
         let inner = util::hbox(8);
         inner.set_halign(gtk::Align::Center);
         inner.append(&io);
@@ -85,23 +85,57 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
         bar.append(&b);
         parts.push((name, b, img, label));
     }
-    let update = move |st: &adw::ViewStack| {
-        let cur = st.visible_child_name();
-        for (name, b, img, label) in &parts {
-            let sel = cur.as_deref() == Some(*name);
-            if sel {
-                b.add_css_class("selected");
-            } else {
-                b.remove_css_class("selected");
+    let parts = std::rc::Rc::new(parts);
+    let update = {
+        let (parts, bar) = (parts.clone(), bar.downgrade());
+        move |st: &adw::ViewStack| {
+            let cur = st.visible_child_name();
+            for (name, b, img, label) in parts.iter() {
+                let sel = cur.as_deref() == Some(*name);
+                if sel {
+                    b.add_css_class("selected");
+                } else {
+                    b.remove_css_class("selected");
+                }
+                img.set_pixel_size(if sel { 18 } else { 21 });
+                label.set_visible(sel);
+                b.set_has_tooltip(!sel);
             }
-            img.set_pixel_size(if sel { 18 } else { 21 });
-            label.set_visible(sel);
-            b.set_has_tooltip(!sel);
+            if let Some(bar) = bar.upgrade() {
+                fit_selected_label(&bar, &parts);
+            }
         }
     };
     update(stack);
     stack.connect_visible_child_name_notify(update);
+    // Once the window has its width: the first check above ran before it had one.
+    {
+        let parts = parts.clone();
+        bar.connect_map(move |bar| {
+            let (bar, parts) = (bar.downgrade(), parts.clone());
+            gtk::glib::idle_add_local_once(move || {
+                if let Some(bar) = bar.upgrade() {
+                    fit_selected_label(&bar, &parts);
+                }
+            });
+        });
+    }
     bar
+}
+
+/// Hides the selected tab's name when the bar with it, 20 px gutters (its CSS margins, which measure()
+/// counts) included, would be wider than the window.
+fn fit_selected_label(bar: &gtk::Box, parts: &[(&'static str, gtk::Button, gtk::Image, gtk::Label)]) {
+    let Some(sel) = parts.iter().find(|p| p.1.has_css_class("selected")) else { return };
+    let room = bar.parent().map(|p| p.width()).unwrap_or(0);
+    if room <= 0 {
+        return;
+    }
+    sel.3.set_visible(true);
+    let (_, natural, _, _) = bar.measure(gtk::Orientation::Horizontal, -1);
+    if natural > room {
+        sel.3.set_visible(false);
+    }
 }
 
 pub fn page(win: &Window) -> adw::NavigationPage {

@@ -209,7 +209,8 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
         let row = adw::ComboRow::builder().title(label).model(&gtk::StringList::new(&labels)).sensitive(!ro).build();
         row.set_selected(items.iter().position(|c| c.0 == cur).map(|x| x as u32).unwrap_or(gtk::INVALID_LIST_POSITION));
         if let Some(h) = &help {
-            row.set_subtitle(&glib::markup_escape_text(h));
+            // Plain text, like the title: a combo row doesn't read markup.
+            row.set_subtitle(h);
         }
         let as_int = raw.is_number() || forced == "int";
         let form = form.clone();

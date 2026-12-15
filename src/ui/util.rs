@@ -655,11 +655,24 @@ pub fn switch_row(icon: Option<&str>, title: &str, subtitle: Option<&str>, on: b
 
 /// A row showing the current choice; picking another calls `f` with its position.
 pub fn choice_row(icon: Option<&str>, title: &str, options: &[&str], selected: u32, f: impl Fn(u32) + 'static) -> adw::ComboRow {
-    let r = adw::ComboRow::builder().title(glib::markup_escape_text(title)).model(&gtk::StringList::new(options)).selected(selected).build();
+    // Plain text: a combo row doesn't read its title as markup (an escaped apostrophe would show "&apos;").
+    let r = adw::ComboRow::builder().title(title).use_markup(false).model(&gtk::StringList::new(options)).selected(selected).build();
     if let Some(i) = icon {
         r.add_prefix(&row_tile(i));
     }
-    r.connect_selected_notify(move |r| f(r.selected()));
+    // The chosen value under the title, whole (Android's GroupChoice: GroupRow(title, current)), instead
+    // of cut short beside it ("Off (backgr…"): the row's own value label hidden, the subtitle kept up to date here.
+    let names: Vec<String> = options.iter().map(|s| s.to_string()).collect();
+    r.set_use_subtitle(true);
+    if let Some(n) = names.get(selected as usize) {
+        r.set_subtitle(n);
+    }
+    r.connect_selected_notify(move |r| {
+        if let Some(n) = names.get(r.selected() as usize) {
+            r.set_subtitle(n);
+        }
+        f(r.selected())
+    });
     r
 }
 
