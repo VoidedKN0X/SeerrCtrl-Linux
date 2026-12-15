@@ -287,6 +287,8 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 tv.add_css_class("monospace");
                 tv.buffer().set_text(&text);
                 let form = form.clone();
+                // The buffer isn't a widget (release.rs doesn't drop its handlers): drop them with the view.
+                crate::ui::release::on_close(&tv, { let b: gtk::glib::Object = tv.buffer().upcast(); move || unsafe { gtk::glib::gobject_ffi::g_signal_handlers_destroy(b.as_ptr()) } });
                 tv.buffer().connect_changed(move |buf| form.set(&p, Value::from(buf.text(&buf.start_iter(), &buf.end_iter(), false).to_string())));
                 b.append(&tv);
                 group.add(&b);

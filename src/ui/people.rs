@@ -195,6 +195,8 @@ pub fn collection(_win: &Window, id: i64) -> adw::NavigationPage {
         util::scroll(&util::clamp(&col)).upcast()
     });
     reload.replace(Some(r));
+    // The closure holds itself through reload: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&*slot.widget(), { let c = reload.clone(); move || drop(c.take()) });
     let _ = rt::rt;
     p
 }

@@ -138,6 +138,7 @@ pub fn blocklist(win: &Window) -> adw::NavigationPage {
         Rc::new(move || {
             while let Some(c) = holder.first_child() {
                 holder.remove(&c);
+                crate::ui::release::removed(&c);
             }
             let slot = util::Slot::new();
             holder.append(slot.widget());
@@ -195,6 +196,8 @@ pub fn blocklist(win: &Window) -> adw::NavigationPage {
         })
     };
     reload.replace(Some(run.clone()));
+    // The closure holds itself through reload: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&holder, { let c = reload.clone(); move || drop(c.take()) });
     let r = run.clone();
     search.connect_search_changed(move |_| r());
     run();
@@ -212,6 +215,7 @@ pub fn permission_editor(value: Rc<Cell<i64>>, enabled: bool, on_change: Rc<dyn 
         Rc::new(move || {
             while let Some(c) = b.first_child() {
                 b.remove(&c);
+                crate::ui::release::removed(&c);
             }
             let v = value.get();
             let admin = v & perm::ADMIN != 0;
@@ -252,6 +256,8 @@ pub fn permission_editor(value: Rc<Cell<i64>>, enabled: bool, on_change: Rc<dyn 
         })
     };
     draw.replace(Some(d.clone()));
+    // The closure holds itself through draw: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&b, { let c = draw.clone(); move || drop(c.take()) });
     d();
     b.upcast()
 }
@@ -366,6 +372,8 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
         })
     };
     draw_row.replace(Some(redraw.clone()));
+    // The closure holds itself through draw_row: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&list, { let c = draw_row.clone(); move || drop(c.take()) });
     let more: Rc<dyn Fn()> = {
         let (st, search, rd) = (st.clone(), search.clone(), redraw.clone());
         Rc::new(move || {

@@ -283,6 +283,7 @@ fn show_sign_in(s: &Rc<Setup>, pubv: Value) {
     let b = &s.sign_in_box;
     while let Some(c) = b.first_child() {
         b.remove(&c);
+        crate::ui::release::removed(&c);
     }
     let kind = MediaServer::of(pubv.io("mediaServerType"));
     let ms_login = pubv.bo("mediaServerLogin", true);

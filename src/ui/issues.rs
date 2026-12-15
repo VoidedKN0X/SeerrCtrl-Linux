@@ -37,6 +37,7 @@ fn fill_media(i: &Value, title: gtk::Label, poster: gtk::Box, w: i32, h: i32) {
             title.set_text(&d.s("title").or_else(|| d.s("name")).unwrap_or_default());
             while let Some(c) = poster.first_child() {
                 poster.remove(&c);
+                crate::ui::release::removed(&c);
             }
             poster.append(&img::framed(session::tmdb(d.s("posterPath").as_deref(), "w185"), w, h, "video-x-generic-symbolic", "poster"));
         }
@@ -129,6 +130,8 @@ pub fn view(win: &Window) -> gtk::Widget {
         })
     };
     more.replace(Some(load_more.clone()));
+    // The closure holds itself through more: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&list, { let c = more.clone(); move || drop(c.take()) });
     let reset: Rc<dyn Fn()> = {
         let (list, items, total, loading, gn, lm) = (list.clone(), items.clone(), total.clone(), loading.clone(), gn.clone(), load_more.clone());
         Rc::new(move || {
@@ -138,6 +141,7 @@ pub fn view(win: &Window) -> gtk::Widget {
             loading.set(false);
             while let Some(c) = list.first_child() {
                 list.remove(&c);
+                crate::ui::release::removed(&c);
             }
             lm();
         })
@@ -196,6 +200,8 @@ pub fn issue_page(win: &Window, id: i64) -> adw::NavigationPage {
         render_issue(&w, &i, can_manage, rl.borrow().clone().unwrap_or_else(|| Rc::new(|_| {})))
     });
     reload.replace(Some(r.clone()));
+    // The closure holds itself through reload: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&entry, { let c = reload.clone(); move || drop(c.take()) });
     let s2 = send.clone();
     entry.connect_changed(move |e| s2.set_sensitive(!e.text().trim().is_empty()));
     let post: Rc<dyn Fn()> = {

@@ -282,6 +282,7 @@ pub fn view(win: &Window) -> gtk::Widget {
         Rc::new(move |rows: &[Row]| {
             while let Some(c) = rows_box.first_child() {
                 rows_box.remove(&c);
+                crate::ui::release::removed(&c);
             }
             for r in rows {
                 let wd = match r {
@@ -371,6 +372,7 @@ pub fn view(win: &Window) -> gtk::Widget {
                 .await;
                 while let Some(c) = hero_slot.first_child() {
                     hero_slot.remove(&c);
+                    crate::ui::release::removed(&c);
                 }
                 if let Ok(n) = n {
                     hero_slot.append(&hero(&w, n, manager));
@@ -379,6 +381,8 @@ pub fn view(win: &Window) -> gtk::Widget {
         })
     };
     me_load.replace(Some(load.clone()));
+    // The closure holds itself through me_load: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&rows_box, { let c = me_load.clone(); move || drop(c.take()) });
     load();
     load_hero();
     win.add_refresher(load_hero.clone());

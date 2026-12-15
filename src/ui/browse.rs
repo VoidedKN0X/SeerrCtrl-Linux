@@ -68,6 +68,7 @@ pub fn paged_grid(path: String, params: Vec<(String, String)>, header: Option<gt
         st.loading.set(true);
         while let Some(c) = foot.first_child() {
             foot.remove(&c);
+            crate::ui::release::removed(&c);
         }
         foot.append(&util::spinner());
         let (path, params, page) = (path.clone(), params.clone(), st.page.get() + 1);
@@ -77,6 +78,7 @@ pub fn paged_grid(path: String, params: Vec<(String, String)>, header: Option<gt
             st.loading.set(false);
             while let Some(c) = foot.first_child() {
                 foot.remove(&c);
+                crate::ui::release::removed(&c);
             }
             match r {
                 Ok((list, tp)) => {
@@ -99,6 +101,8 @@ pub fn paged_grid(path: String, params: Vec<(String, String)>, header: Option<gt
         });
     });
     next.replace(Some(f.clone()));
+    // The closure holds itself through next: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&scroll, { let c = next.clone(); move || drop(c.take()) });
     let f2 = f.clone();
     util::on_near_end(&scroll, move || f2());
     f();
@@ -125,6 +129,7 @@ pub fn page(_win: &Window, spec: Spec) -> adw::NavigationPage {
                 current.replace(m.clone());
                 while let Some(c) = holder.first_child() {
                     holder.remove(&c);
+                    crate::ui::release::removed(&c);
                 }
                 holder.append(&paged_grid(path.clone(), m, None));
             });

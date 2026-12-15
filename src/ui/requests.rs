@@ -128,6 +128,7 @@ pub fn card(win: &Window, r: &Value, changed: Rc<dyn Fn()>) -> gtk::Widget {
             sub.set_text(&[y, Some(if kind == "tv" { t("Series").to_string() } else { t("Movie").to_string() })].into_iter().flatten().collect::<Vec<_>>().join(" · "));
             while let Some(c) = poster_slot.first_child() {
                 poster_slot.remove(&c);
+                crate::ui::release::removed(&c);
             }
             poster_slot.append(&img::framed(session::tmdb(d.s("posterPath").as_deref(), "w185"), 76, 114, "video-x-generic-symbolic", "poster"));
             details.replace(Some(d));
@@ -347,6 +348,7 @@ pub fn view(win: &Window, user_id: Option<i64>) -> gtk::Widget {
         Rc::new(move || {
             while let Some(c) = list.first_child() {
                 list.remove(&c);
+                crate::ui::release::removed(&c);
             }
             let items = st.items.borrow().clone();
             if !st.selecting.get() && manager && items.iter().any(|r| RequestStatus::of(r.i("status")) == RequestStatus::Pending) {
@@ -404,6 +406,8 @@ pub fn view(win: &Window, user_id: Option<i64>) -> gtk::Widget {
         })
     };
     redraw.replace(Some(draw.clone()));
+    // The closure holds itself through redraw: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&select_chip, { let c = redraw.clone(); move || drop(c.take()) });
     let load_more: Rc<dyn Fn()> = {
         let (st, filter, sort, mtype, list, draw) = (st.clone(), filter.clone(), sort.clone(), mtype.clone(), list.clone(), draw.clone());
         let more2 = more.clone();
@@ -415,6 +419,7 @@ pub fn view(win: &Window, user_id: Option<i64>) -> gtk::Widget {
             if st.items.borrow().is_empty() {
                 while let Some(c) = list.first_child() {
                     list.remove(&c);
+                    crate::ui::release::removed(&c);
                 }
             }
             list.append(&util::spinner());
@@ -445,6 +450,7 @@ pub fn view(win: &Window, user_id: Option<i64>) -> gtk::Widget {
                         if st.items.borrow().is_empty() {
                             while let Some(c) = list.first_child() {
                                 list.remove(&c);
+                                crate::ui::release::removed(&c);
                             }
                             list.append(&util::error_box(&util::err_text(&e), more2.borrow().clone()));
                         } else {
@@ -457,6 +463,8 @@ pub fn view(win: &Window, user_id: Option<i64>) -> gtk::Widget {
         })
     };
     more.replace(Some(load_more.clone()));
+    // The closure holds itself through more: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&select_chip, { let c = more.clone(); move || drop(c.take()) });
     // Chips: status, type, recently changed, select several.
     let r = reset.clone();
     let f2 = filter.clone();
@@ -624,6 +632,7 @@ pub fn mini_card(win: &Window, r: &Value) -> gtk::Widget {
         title.set_text(&d.s("title").or_else(|| d.s("name")).unwrap_or_default());
         while let Some(c) = poster.first_child() {
             poster.remove(&c);
+            crate::ui::release::removed(&c);
         }
         poster.append(&img::framed(session::tmdb(d.s("posterPath").as_deref(), "w154"), 56, 84, "video-x-generic-symbolic", "poster-small"));
     });

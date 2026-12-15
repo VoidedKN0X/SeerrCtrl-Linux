@@ -302,6 +302,7 @@ impl Pad {
     fn redraw(&self) {
         while let Some(c) = self.dots.first_child() {
             self.dots.remove(&c);
+            crate::ui::release::removed(&c);
         }
         let n = self.pin.borrow().len();
         for i in 0..n.max(self.min_dots.get()) {

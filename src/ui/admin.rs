@@ -151,6 +151,8 @@ fn settings_form(title: &str, path: &'static str, spec: Spec, put: bool, regen: 
         wrap(&col)
     });
     reload.replace(Some(r));
+    // The closure holds itself through reload: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&*slot.widget(), { let c = reload.clone(); move || drop(c.take()) });
     util::page(title, slot.widget()).0
 }
 
@@ -230,6 +232,8 @@ fn users_settings() -> adw::NavigationPage {
         wrap(&col)
     });
     reload.replace(Some(r));
+    // The closure holds itself through reload: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&*slot.widget(), { let c = reload.clone(); move || drop(c.take()) });
     util::page(t("User settings"), slot.widget()).0
 }
 
@@ -305,6 +309,7 @@ fn media_server() -> adw::NavigationPage {
                         let sc = rt::run(async move { api::get(&format!("/settings/{key}/sync"), &[]).await }).await;
                         while let Some(c) = scan_box.first_child() {
                             scan_box.remove(&c);
+                            crate::ui::release::removed(&c);
                         }
                         let sc = sc.unwrap_or(Value::Null);
                         let running = sc.b("running");
@@ -348,6 +353,8 @@ fn media_server() -> adw::NavigationPage {
             })
         };
         poll.replace(Some(p.clone()));
+        // The closure holds itself through poll: let go of it when the screen closes (release.rs).
+        crate::ui::release::on_close(&scan_box, { let c = poll.clone(); move || drop(c.take()) });
         let sync = util::icon_text_button("view-refresh-symbolic", t("Sync libraries"), &[]);
         sync.set_halign(gtk::Align::Start);
         let pp = p.clone();
@@ -469,6 +476,7 @@ fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
                 Rc::new(move || {
                     while let Some(c) = holder.first_child() {
                         holder.remove(&c);
+                        crate::ui::release::removed(&c);
                     }
                     let tr = test.borrow().clone();
                     let tv = tr.clone().unwrap_or(Value::Null);
@@ -561,6 +569,8 @@ fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
                 })
             };
             draw.replace(Some(d.clone()));
+            // The closure holds itself through draw: let go of it when the screen closes (release.rs).
+            crate::ui::release::on_close(&holder, { let c = draw.clone(); move || drop(c.take()) });
             d();
             let col = util::vbox(0);
             col.append(&holder);
@@ -762,6 +772,8 @@ fn sliders() -> adw::NavigationPage {
             })
         };
         draw.replace(Some(d.clone()));
+        // The closure holds itself through draw: let go of it when the screen closes (release.rs).
+        crate::ui::release::on_close(&listbox, { let c = draw.clone(); move || drop(c.take()) });
         d();
         let (items2, rl2) = (items.clone(), rl.clone());
         save.connect_clicked(move |_| {
@@ -780,6 +792,8 @@ fn sliders() -> adw::NavigationPage {
         wrap(&col)
     });
     reload.replace(Some(r.clone()));
+    // The closure holds itself through reload: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&*slot.widget(), { let c = reload.clone(); move || drop(c.take()) });
     let reset = util::button(t("Reset"), &["flat"]);
     let r2 = r.clone();
     reset.connect_clicked(move |_| {
@@ -945,6 +959,8 @@ fn jobs() -> adw::NavigationPage {
         wrap(&col)
     });
     reload.replace(Some(r.clone()));
+    // The closure holds itself through reload: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&*slot.widget(), { let c = reload.clone(); move || drop(c.take()) });
     let b = util::icon_button("view-refresh-symbolic", t("Refresh"));
     b.connect_clicked(move |_| r(true));
     header.pack_end(&b);
@@ -967,6 +983,7 @@ fn logs() -> adw::NavigationPage {
         Rc::new(move || {
             while let Some(c) = holder.first_child() {
                 holder.remove(&c);
+                crate::ui::release::removed(&c);
             }
             let slot = util::Slot::new();
             holder.append(slot.widget());
@@ -1020,6 +1037,8 @@ fn logs() -> adw::NavigationPage {
         })
     };
     run.replace(Some(r.clone()));
+    // The closure holds itself through run: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&holder, { let c = run.clone(); move || drop(c.take()) });
     let (l2, r2) = (level.clone(), r.clone());
     col.append(&util::chip_row(&util::radio_chips(&[("debug", t("Debug")), ("info", t("Info")), ("warn", t("Warnings")), ("error", t("Errors"))], "info", move |k| {
         l2.replace(k);
@@ -1157,5 +1176,7 @@ fn overrides() -> adw::NavigationPage {
         wrap(&col)
     });
     reload.replace(Some(r));
+    // The closure holds itself through reload: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&*slot.widget(), { let c = reload.clone(); move || drop(c.take()) });
     util::page(t("Override rules"), slot.widget()).0
 }

@@ -324,6 +324,7 @@
 "Joined": "Lid sinds",
 "Joined {a0}": "Lid sinds {a0}",
 "Keep": "Behouden",
+"Keeps SeerrCtrl running after you close it, and starts it when you log in. Off: no notifications while it's closed.": "Houdt SeerrCtrl actief nadat je het sluit en start het wanneer je inlogt. Uit: geen meldingen zolang het gesloten is.",
 "Keyword IDs, comma separated": "Trefwoord-ID's, gescheiden door komma's",
 "Keywords": "Trefwoorden",
 "Language profile": "Taalprofiel",
@@ -610,6 +611,7 @@
 "Rule saved": "Regel opgeslagen",
 "Rules send matching requests to a specific server, profile, folder or tags. Create new rules in the web UI; you can edit and delete them here.": "Regels sturen aanvragen die ermee overeenkomen naar een bepaalde server, profiel, map of tags. Maak nieuwe regels in de webinterface; hier kun je ze bewerken en verwijderen.",
 "Run a check straight away": "Voer meteen een controle uit",
+"Run in the background": "Op de achtergrond draaien",
 "Run now": "Nu uitvoeren",
 "Run scans now, change schedules, flush caches": "Scans nu uitvoeren, schema's wijzigen, caches leegmaken",
 "Running…": "Bezig…",
@@ -948,7 +950,5 @@
 "{who} · {when} · {n} comment": "{who} · {when} · {n} reactie",
 "{who} · {when} · {n} comments": "{who} · {when} · {n} reacties",
 "🍅 Critics": "🍅 Critici",
-"🍿 Audience": "🍿 Publiek",
-"Run in the background": "Op de achtergrond draaien",
-"Keeps SeerrCtrl running after you close it, and starts it when you log in. Off: no notifications while it's closed.": "Houdt SeerrCtrl actief nadat je het sluit en start het wanneer je inlogt. Uit: geen meldingen zolang het gesloten is."
+"🍿 Audience": "🍿 Publiek"
 }

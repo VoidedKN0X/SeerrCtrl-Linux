@@ -48,6 +48,7 @@ pub fn view(win: &Window) -> gtk::Widget {
         Rc::new(move || {
             while let Some(c) = results.first_child() {
                 results.remove(&c);
+                crate::ui::release::removed(&c);
             }
             let q = entry.text().trim().to_string();
             if q.is_empty() {

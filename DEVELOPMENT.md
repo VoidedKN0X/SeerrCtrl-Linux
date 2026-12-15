@@ -28,3 +28,16 @@ keyring (use it with temporary `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE
 `SEERRCTRL_TAB=discover|search|requests|issues|more` and `SEERRCTRL_PAGE=you|settings|admin|users|…`
 open a screen directly. `scripts/make-icon.py <SeerrCtrl>/app/src/main/res/ data/icons/com.vknxworks.SeerrCtrl.png night`
 makes the app icon from the Android launcher icon.
+
+### Long runs and large text
+
+In builds with the `testhooks` feature: `SEERRCTRL_TEST_SOAK=<seconds>` goes back to the first screen and on to
+the next tab or screen every that many seconds, round and round (`SEERRCTRL_TEST_SOAK_ONLY=a,b`: only those
+steps), to watch memory, threads and file descriptors over a long run (`src/ui/soak.rs`, shared by the Ctrl
+apps). `SEERRCTRL_TEST_FONT=1.25` (or `CTRL_FONT_SCALE=1.25`) makes every text as large as the phone's text size
+setting at 125 %; with either, `TEST overflow` lines name anything that sticks out of the window.
+Closed screens are freed by `src/ui/release.rs` (shared and identical in every Ctrl app);
+`CTRL_TEST_RELEASE=1` prints whether each one really went.
+
+`SEERRCTRL_TEST_FRAMES=<seconds>` (testhooks) scrolls the open tab's list for 4 s after that many seconds and prints
+the frame times (`src/ui/frametest.rs`, shared by the Ctrl apps; SeerrCtrl blurs nothing, like Android).

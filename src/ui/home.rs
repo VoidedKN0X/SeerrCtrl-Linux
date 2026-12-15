@@ -182,6 +182,25 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         let w = win.clone();
         gtk::glib::idle_add_local_once(move || crate::ui::debug_page(&w, &p));
     }
+    // SEERRCTRL_TEST_SOAK=<secs> (testhooks builds): every few seconds the next tab or screen, for long runs.
+    #[cfg(feature = "testhooks")]
+    {
+        use crate::ui::soak::Step;
+        let mut steps: Vec<Step> = vec![];
+        for tab in ["discover", "search", "requests", "issues", "more"] {
+            let s = stack.clone();
+            steps.push((tab, Rc::new(move || s.set_visible_child_name(tab))));
+        }
+        for p in ["you", "settings", "admin", "users", "blocklist", "usersettings", "admin:jobs", "movie/103", "tv/104"] {
+            let w = win.clone();
+            steps.push((p, Rc::new(move || crate::ui::debug_page(&w, p))));
+        }
+        crate::ui::soak::start(win.widget(), "SEERRCTRL_TEST_SOAK", "SEERRCTRL_TEST_FONT", steps);
+    }
+    // SEERRCTRL_TEST_FRAMES=12 (testhooks builds): after 12 s, scrolls the open tab's list for 4 s and prints
+    // the frame times.
+    #[cfg(feature = "testhooks")]
+    crate::ui::frametest::schedule(&stack, "SEERRCTRL_TEST_FRAMES");
     // Back on a tab other than Discover goes to Discover first (as on Android).
     no_text_focus(&stack);
     adw::NavigationPage::builder().title("SeerrCtrl").tag("home").child(&overlay).build()

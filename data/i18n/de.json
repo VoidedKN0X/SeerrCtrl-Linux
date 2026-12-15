@@ -324,6 +324,7 @@
 "Joined": "Beigetreten",
 "Joined {a0}": "Beigetreten am {a0}",
 "Keep": "Behalten",
+"Keeps SeerrCtrl running after you close it, and starts it when you log in. Off: no notifications while it's closed.": "Lässt SeerrCtrl nach dem Schließen weiterlaufen und startet es bei der Anmeldung. Aus: keine Benachrichtigungen, solange es geschlossen ist.",
 "Keyword IDs, comma separated": "Schlagwort-IDs, durch Kommas getrennt",
 "Keywords": "Schlagwörter",
 "Language profile": "Sprachprofil",
@@ -610,6 +611,7 @@
 "Rule saved": "Regel gespeichert",
 "Rules send matching requests to a specific server, profile, folder or tags. Create new rules in the web UI; you can edit and delete them here.": "Regeln senden passende Anfragen an einen bestimmten Server, ein Profil, einen Ordner oder Tags. Neue Regeln erstellst du in der Weboberfläche; hier kannst du sie bearbeiten und löschen.",
 "Run a check straight away": "Sofort eine Prüfung starten",
+"Run in the background": "Im Hintergrund ausführen",
 "Run now": "Jetzt ausführen",
 "Run scans now, change schedules, flush caches": "Scans jetzt starten, Zeitpläne ändern, Caches leeren",
 "Running…": "Läuft…",
@@ -948,7 +950,5 @@
 "{who} · {when} · {n} comment": "{who} · {when} · {n} Kommentar",
 "{who} · {when} · {n} comments": "{who} · {when} · {n} Kommentare",
 "🍅 Critics": "🍅 Kritiker",
-"🍿 Audience": "🍿 Publikum",
-"Run in the background": "Im Hintergrund ausführen",
-"Keeps SeerrCtrl running after you close it, and starts it when you log in. Off: no notifications while it's closed.": "Lässt SeerrCtrl nach dem Schließen weiterlaufen und startet es bei der Anmeldung. Aus: keine Benachrichtigungen, solange es geschlossen ist."
+"🍿 Audience": "🍿 Publikum"
 }

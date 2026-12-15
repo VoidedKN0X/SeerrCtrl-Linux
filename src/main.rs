@@ -84,11 +84,9 @@ fn main() -> glib::ExitCode {
             gtk::IconTheme::for_display(&d).add_resource_path("/com/vknxworks/SeerrCtrl/icons");
         }
         let p = data::prefs::load();
-        // Test hook: CTRL_FONT_SCALE=1.25 scales every text like the phone's text size setting.
+        // Test hooks: SEERRCTRL_TEST_FONT=1.25 (or CTRL_FONT_SCALE) scales every text like the phone's text size setting.
         #[cfg(feature = "testhooks")]
-        if let (Some(s), Some(st)) = (crate::hook!("CTRL_FONT_SCALE").ok().and_then(|v| v.parse::<f64>().ok()), gtk::Settings::default()) {
-            st.set_gtk_xft_dpi((96.0 * 1024.0 * s) as i32);
-        }
+        ui::soak::font("SEERRCTRL_TEST_FONT");
         theme::init("/com/vknxworks/SeerrCtrl", &p.theme, p.wallpaper_colour, p.reduce_transparency);
         install_actions(app);
         // NtfyCtrl wakes SeerrCtrl for a push or a due check (see ntfyctrl.rs).

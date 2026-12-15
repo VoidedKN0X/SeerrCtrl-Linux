@@ -59,6 +59,8 @@ pub fn page(win: &Window, kind: &str, id: i64) -> adw::NavigationPage {
         },
     );
     reload.replace(Some(r));
+    // The closure holds itself through reload: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&*slot.widget(), { let c = reload.clone(); move || drop(c.take()) });
     p
 }
 
@@ -757,6 +759,7 @@ pub fn request_dialog(_win: &Window, kind: &str, details: &Value, is4k: bool, ex
         Rc::new(move |sid: i64, initial: bool| {
             while let Some(c) = sd.first_child() {
                 sd.remove(&c);
+                crate::ui::release::removed(&c);
             }
             sd.append(&util::spinner());
             let (sd, adv) = (sd.clone(), adv.clone());
@@ -764,6 +767,7 @@ pub fn request_dialog(_win: &Window, kind: &str, details: &Value, is4k: bool, ex
                 let det = rt::run(async move { api::get(&format!("/service/{service}/{sid}"), &[]).await }).await;
                 while let Some(c) = sd.first_child() {
                     sd.remove(&c);
+                    crate::ui::release::removed(&c);
                 }
                 let Ok(det) = det else { return };
                 let srv = det.o("server");
@@ -984,6 +988,7 @@ pub fn report_issue(win: &Window, details: &Value, tv: bool) {
             ep.set(0);
             while let Some(c) = slot.first_child() {
                 slot.remove(&c);
+                crate::ui::release::removed(&c);
             }
             let count = seasons2.iter().find(|s| s.i("seasonNumber") == n).map(|s| s.i("episodeCount")).unwrap_or(0);
             if n != 0 && count > 0 {
@@ -1004,6 +1009,8 @@ pub fn report_issue(win: &Window, details: &Value, tv: bool) {
     let submit = util::button(t("Submit"), &["suggested-action", "pill"]);
     submit.set_sensitive(false);
     let s2 = submit.clone();
+    // The buffer isn't a widget (release.rs doesn't drop its handlers): drop them with the view.
+    crate::ui::release::on_close(&text, { let b: gtk::glib::Object = text.buffer().upcast(); move || unsafe { gtk::glib::gobject_ffi::g_signal_handlers_destroy(b.as_ptr()) } });
     text.buffer().connect_changed(move |b| s2.set_sensitive(!b.text(&b.start_iter(), &b.end_iter(), false).trim().is_empty()));
     col.append(&submit);
     let d = adw::Dialog::builder().title(t("Report an issue")).content_width(460).content_height(560).build();

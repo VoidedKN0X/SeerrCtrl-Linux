@@ -54,3 +54,18 @@ pub fn debug_page(w: &window::Window, p: &str) {
         other => w.open_route(other),
     }
 }
+pub mod release;
+#[cfg(feature = "testhooks")]
+pub mod frametest;
+/// SeerrCtrl blurs nothing (neither does Android's): what the shared frametest.rs reports for the blur.
+#[cfg(feature = "testhooks")]
+pub mod blurbar {
+    pub fn enabled() -> bool {
+        false
+    }
+    pub fn radius() -> f64 {
+        0.0
+    }
+}
+#[cfg(feature = "testhooks")]
+pub mod soak;

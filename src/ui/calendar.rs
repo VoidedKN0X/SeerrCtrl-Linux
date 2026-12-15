@@ -189,6 +189,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         Rc::new(move || {
             while let Some(c) = body.first_child() {
                 body.remove(&c);
+                crate::ui::release::removed(&c);
             }
             let redraw = draw2.borrow().clone().unwrap();
             let (y, m) = month.get();
@@ -335,6 +336,8 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         })
     };
     draw.replace(Some(d.clone()));
+    // The closure holds itself through draw: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&body, { let c = draw.clone(); move || drop(c.take()) });
     let content = util::scroll(&util::clamp(&body));
     let reload: Rc<dyn Fn()> = {
         let (slot, source, events, d, content, selected) = (slot.clone(), source.clone(), events.clone(), d.clone(), content.clone(), selected.clone());

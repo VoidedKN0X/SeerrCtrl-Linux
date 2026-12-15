@@ -369,6 +369,8 @@ where
         });
     });
     this.replace(Some(reload.clone()));
+    // The closure holds itself through this: let go of it when the screen closes (release.rs).
+    crate::ui::release::on_close(&*slot.widget(), { let c = this.clone(); move || drop(c.take()) });
     reload(false);
     reload
 }

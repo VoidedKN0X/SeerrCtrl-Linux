@@ -54,6 +54,7 @@ impl Window {
         eggs.set_child(Some(&layers));
         layers.set_transition_type(gtk::StackTransitionType::Crossfade);
         let win = adw::ApplicationWindow::builder().application(app).title("SeerrCtrl").default_width(420).default_height(860).width_request(360).height_request(294).content(&eggs).build();
+        crate::ui::release::watch(&win, &nav);
         // With notifications on, closing the window keeps SeerrCtrl checking in the background.
         win.connect_close_request(|w| {
             let p = prefs::load();
