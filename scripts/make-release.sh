@@ -8,7 +8,7 @@ sh scripts/build-phone.sh --release
 R=target/release-pkg/SeerrCtrl-Linux-$V-aarch64-alpine
 rm -rf "$R"; mkdir -p "$R"
 cp target/aarch64-unknown-linux-musl/release/seerrctrl "$R/"
-cp data/com.vknxworks.SeerrCtrl.desktop data/icons/com.vknxworks.SeerrCtrl.png LICENSE "$R/"
+cp data/com.vknxworks.SeerrCtrl.desktop data/com.vknxworks.SeerrCtrl.metainfo.xml data/icons/com.vknxworks.SeerrCtrl.png LICENSE "$R/"
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs SeerrCtrl for the current user (no root). Run on the phone:  sh install.sh
