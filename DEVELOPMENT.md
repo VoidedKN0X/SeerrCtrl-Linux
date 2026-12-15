@@ -41,3 +41,10 @@ Closed screens are freed by `src/ui/release.rs` (shared and identical in every C
 
 `SEERRCTRL_TEST_FRAMES=<seconds>` (testhooks) scrolls the open tab's list for 4 s after that many seconds and prints
 the frame times (`src/ui/frametest.rs`, shared by the Ctrl apps; SeerrCtrl blurs nothing, like Android).
+
+## Releases
+
+Releases are built by GitHub Actions, not on the PC (`.github/workflows/ci.yml`): bump `version` in
+`Cargo.toml`, write the release note as the commit message's body, push to main. The tests run first;
+then `scripts/make-release.sh` builds the tarball natively on aarch64 in Alpine edge, and the release is
+published with the tarball, its SHA-256 and a build attestation.
