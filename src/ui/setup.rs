@@ -131,7 +131,6 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     stack.connect_visible_child_name_notify(move |st| b2.set_visible(st.visible_child_name().as_deref() == Some("signin")));
     let s2 = s.clone();
     p.connect_hidden(move |_| stop_job(&s2));
-    p.set_tag(Some("setup"));
     let u = url.clone();
     p.connect_shown(move |_| {
         u.grab_focus();

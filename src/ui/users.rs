@@ -449,6 +449,8 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
     a.connect_activate(move |_, _| import_users(ms == MediaServer::Plex, r.clone()));
     group.add_action(&a);
     p.insert_action_group("u", Some(&group));
+    // Actions aren't widgets: their closures (holding this page) go when it closes (release.rs).
+    crate::ui::release::on_close(&p, { let p2 = p.downgrade(); move || if let Some(p) = p2.upgrade() { p.insert_action_group("u", None::<&gtk::gio::ActionGroup>) } });
     let sort_btn = gtk::MenuButton::builder().label(t("Sort")).menu_model(&sort_menu).css_classes(["flat"]).build();
     let add_btn = gtk::MenuButton::builder().icon_name("list-add-symbolic").menu_model(&add_menu).tooltip_text(t("Add users")).css_classes(["flat"]).build();
     header.pack_end(&sort_btn);

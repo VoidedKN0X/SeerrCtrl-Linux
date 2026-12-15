@@ -3,7 +3,7 @@
 /* Shapes: cards and grouped lists 28 (Island), controls 14, fields 16, dialogs 30, menus 16, posters 14. */
 .card, list.boxed-list, .boxed-list { border-radius: 28px; background: var(--card-bg-color); border: none; box-shadow: none; }
 list.boxed-list > row { border-color: var(--ctrl-divider); }
-button:not(.circular):not(.flat):not(.pill):not(.ctrl-chip):not(.ctrl-tab):not(.pin-key) { border-radius: 14px; }
+button:not(.circular):not(.flat):not(.pill):not(.ctrl-chip):not(.ctrl-tab):not(.pin-key):not(.cal-day):not(.ctrl-square) { border-radius: 14px; }
 entry, .entry { border-radius: 16px; }
 .dim-label, .caption-muted { color: var(--ctrl-muted); opacity: 1; }
 /* Settings groups (SettingsKit.Group): the mono label 16 in from the card's edge. */

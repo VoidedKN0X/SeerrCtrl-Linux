@@ -335,6 +335,8 @@ fn comment(c: &Value, reload: Rc<dyn Fn(bool)>) -> gtk::Widget {
         group.add_action(&a);
         let mb = gtk::MenuButton::builder().icon_name("view-more-symbolic").menu_model(&menu).css_classes(["flat"]).tooltip_text(t("More")).build();
         mb.insert_action_group("c", Some(&group));
+        // Actions aren't widgets: their closures go with the menu (release.rs).
+        crate::ui::release::on_close(&mb, { let m2 = mb.downgrade(); move || if let Some(m) = m2.upgrade() { m.insert_action_group("c", None::<&gtk::gio::ActionGroup>) } });
         top.append(&mb);
     }
     card.append(&top);
