@@ -2,6 +2,43 @@
 //! SeerrCtrl for Linux phones: discover, request and manage movies and series on your Seerr
 //! (Jellyseerr, Overseerr) server, on GTK4/libadwaita.
 
+/// A test or debug hook from the environment (`<APP>_TAB`, …): only in builds with the
+/// `testhooks` feature; release builds don't read (or contain) them.
+#[macro_export]
+macro_rules! hook {
+    ($name:literal) => {{
+        #[cfg(feature = "testhooks")]
+        let v = std::env::var($name);
+        #[cfg(not(feature = "testhooks"))]
+        let v: ::std::result::Result<String, ::std::env::VarError> = Err(std::env::VarError::NotPresent);
+        v
+    }};
+}
+
+/// [hook] for `var_os`.
+#[macro_export]
+macro_rules! hook_os {
+    ($name:literal) => {{
+        #[cfg(feature = "testhooks")]
+        let v = std::env::var_os($name);
+        #[cfg(not(feature = "testhooks"))]
+        let v: Option<std::ffi::OsString> = None;
+        v
+    }};
+}
+
+/// Forgets a test hook once it has been used (testhooks builds only).
+#[macro_export]
+macro_rules! unhook {
+    ($name:literal) => {{
+        #[cfg(feature = "testhooks")]
+        {
+            let name: &str = $name;
+            unsafe { std::env::remove_var(name) };
+        }
+    }};
+}
+
 mod api;
 mod data;
 mod i18n;
@@ -26,7 +63,7 @@ pub const APP_ID: &str = "com.vknxworks.SeerrCtrl";
 /// never reads or writes the real keyring. Use it with temporary XDG_CONFIG/DATA/CACHE_HOME folders.
 pub fn test_mode() -> bool {
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var("SEERRCTRL_TEST").is_ok_and(|v| v == "1"))
+    *T.get_or_init(|| crate::hook!("SEERRCTRL_TEST").is_ok_and(|v| v == "1"))
 }
 
 /// The application id in use: APP_ID, or its .Test twin in test mode.
@@ -36,7 +73,7 @@ pub fn app_id() -> &'static str {
 
 fn main() -> glib::ExitCode {
     tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("SEERRCTRL_LOG").unwrap_or_else(|_| "warn,seerrctrl=info".into()))
+        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()))
         .init();
     let _ = rt::rt();
     gio::resources_register_include!("seerrctrl.gresource").expect("bundled resources");
@@ -47,6 +84,11 @@ fn main() -> glib::ExitCode {
             gtk::IconTheme::for_display(&d).add_resource_path("/com/vknxworks/SeerrCtrl/icons");
         }
         let p = data::prefs::load();
+        // Test hook: CTRL_FONT_SCALE=1.25 scales every text like the phone's text size setting.
+        #[cfg(feature = "testhooks")]
+        if let (Some(s), Some(st)) = (crate::hook!("CTRL_FONT_SCALE").ok().and_then(|v| v.parse::<f64>().ok()), gtk::Settings::default()) {
+            st.set_gtk_xft_dpi((96.0 * 1024.0 * s) as i32);
+        }
         theme::init("/com/vknxworks/SeerrCtrl", &p.theme, p.wallpaper_colour, p.reduce_transparency);
         install_actions(app);
         // NtfyCtrl wakes SeerrCtrl for a push or a due check (see ntfyctrl.rs).
@@ -81,6 +123,11 @@ fn activate(app: &adw::Application, show: bool) {
             notify::schedule();
             drop(hold);
         });
+        return;
+    }
+    // Started with --background while "Run in the background" (or notifications) is off: nothing to do.
+    let p = data::prefs::load();
+    if !show && ui::window::Window::current().is_none() && !(p.notify_enabled && p.run_in_background) {
         return;
     }
     if let Some(w) = ui::window::Window::current() {

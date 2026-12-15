@@ -546,7 +546,12 @@ pub fn schedule() {
         }
     });
     let on = p.notify_enabled && session::configured();
-    if ntfyctrl::in_use() {
+    if !p.run_in_background {
+        // "Run in the background" off: nothing starts SeerrCtrl, and it ends with its window (checks
+        // and push only while it's open).
+        ntfyctrl::unregister();
+        prefs::set_autostart(false);
+    } else if ntfyctrl::in_use() {
         // NtfyCtrl listens and keeps the time; SeerrCtrl only checks when it's woken.
         prefs::set_autostart(false);
         start_push(false);
@@ -554,7 +559,7 @@ pub fn schedule() {
         return;
     }
     ntfyctrl::unregister();
-    prefs::set_autostart(on);
+    prefs::set_autostart(on && p.run_in_background);
     if on {
         let every = p.notify_every.max(15);
         let id = glib::timeout_add_seconds_local(every * 60, || {

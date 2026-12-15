@@ -49,6 +49,7 @@ impl ServerCertVerifier for Pinned {
             Err(e) => {
                 if !self.pin.is_empty() {
                     self.changed.store(true, Ordering::SeqCst);
+                    super::poke_window();
                     return Err(rustls::Error::General(crate::i18n::t("The server's certificate changed since you trusted it").into()));
                 }
                 Err(e)

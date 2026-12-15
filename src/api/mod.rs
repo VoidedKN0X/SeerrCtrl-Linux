@@ -277,6 +277,7 @@ impl Api {
         if !(200..300).contains(&status) {
             if status == 401 && persist && !cookie.is_empty() && !path.starts_with("/auth/") {
                 self.session_expired.store(true, Ordering::SeqCst);
+                poke_window();
             }
             return Err(ApiError { code: status, message: error_message(status, &text) }.into());
         }
@@ -398,4 +399,14 @@ pub async fn external(method: Method, url: &str, headers: &[(&str, String)]) -> 
         anyhow::bail!(crate::i18n::f("Plex answered HTTP {a0}", &[("a0", &code as &dyn std::fmt::Display)]));
     }
     Ok(resp.json().await.unwrap_or(Value::Null))
+}
+
+/// The session ended or the certificate changed: the window looks at it on the main loop (instead of
+/// asking every second).
+pub fn poke_window() {
+    gtk::glib::MainContext::default().invoke(|| {
+        if let Some(w) = crate::ui::window::Window::current() {
+            w.watch();
+        }
+    });
 }

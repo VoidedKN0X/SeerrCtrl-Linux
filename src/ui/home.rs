@@ -66,7 +66,9 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
             set(&page);
             page.connect_badge_number_notify(set);
         }
-        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        // The selected tab's name gives way (ellipsized) before the bar gets wider than the screen
+        // (French, German, large text).
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
         let inner = util::hbox(8);
         inner.set_halign(gtk::Align::Center);
         inner.append(&io);
@@ -173,13 +175,35 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     win.add_refresher(badges);
     win.set_tabs(Some(stack.clone()));
     // For checking screens on a device: SEERRCTRL_TAB=requests, SEERRCTRL_PAGE=you|settings|…
-    if let Ok(tab) = std::env::var("SEERRCTRL_TAB") {
+    if let Ok(tab) = crate::hook!("SEERRCTRL_TAB") {
         stack.set_visible_child_name(&tab);
     }
-    if let Ok(p) = std::env::var("SEERRCTRL_PAGE") {
+    if let Ok(p) = crate::hook!("SEERRCTRL_PAGE") {
         let w = win.clone();
         gtk::glib::idle_add_local_once(move || crate::ui::debug_page(&w, &p));
     }
     // Back on a tab other than Discover goes to Discover first (as on Android).
+    no_text_focus(&stack);
     adw::NavigationPage::builder().title("SeerrCtrl").tag("home").child(&overlay).build()
+}
+
+/// Opening a tab, or the window, never puts the cursor in a search field (that would pop up the
+/// keyboard), as on Android; tapping the field does.
+fn no_text_focus(stack: &adw::ViewStack) {
+    fn clear(w: &impl IsA<gtk::Widget>) {
+        if let Some(r) = w.root()
+            && r.focus().is_some_and(|f| f.is::<gtk::Text>())
+        {
+            r.set_focus(None::<&gtk::Widget>);
+        }
+    }
+    stack.connect_visible_child_name_notify(clear);
+    stack.connect_map(|s| {
+        let w = s.downgrade();
+        gtk::glib::idle_add_local_once(move || {
+            if let Some(s) = w.upgrade() {
+                clear(&s);
+            }
+        });
+    });
 }

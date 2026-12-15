@@ -57,7 +57,7 @@ impl Window {
         // With notifications on, closing the window keeps SeerrCtrl checking in the background.
         win.connect_close_request(|w| {
             let p = prefs::load();
-            if p.notify_enabled && session::configured() {
+            if p.notify_enabled && p.run_in_background && session::configured() {
                 w.set_visible(false);
                 crate::ui::lock::left_app();
                 glib::Propagation::Stop
@@ -98,12 +98,7 @@ impl Window {
             refreshers: RefCell::new(vec![]),
         }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
-        // The session ended on the server, or its certificate changed: checked once a second.
-        let w = this.clone();
-        glib::timeout_add_seconds_local(1, move || {
-            w.watch();
-            glib::ControlFlow::Continue
-        });
+        // The session ended on the server, or its certificate changed: api::poke_window() calls watch().
         // Keep the app (and its checks) running with the window closed.
         std::mem::forget(app.hold());
         this
@@ -154,7 +149,8 @@ impl Window {
         self.0.tabs.replace(s);
     }
     pub fn select_tab(&self, name: &str) {
-        if let Some(s) = self.0.tabs.borrow().as_ref() {
+        let s = self.0.tabs.borrow().clone();
+        if let Some(s) = &s {
             s.set_visible_child_name(name);
         }
         let home = self.0.nav.find_page("home");
@@ -230,6 +226,11 @@ impl Window {
         }
         self.0.signed_in.set(true);
         self.0.ever_unlocked.set(true);
+        // Anything that happened before signing in (an expired session, a changed certificate).
+        {
+            let w = self.clone();
+            glib::idle_add_local_once(move || w.watch());
+        }
         let this = self.clone();
         rt::spawn_local(async move {
             let _ = rt::run(session::refresh()).await;
@@ -271,7 +272,7 @@ impl Window {
         });
     }
 
-    fn watch(&self) {
+    pub fn watch(&self) {
         let a = api::api();
         if self.0.signed_in.get() && a.session_expired.swap(false, Ordering::SeqCst) {
             self.session_ended();

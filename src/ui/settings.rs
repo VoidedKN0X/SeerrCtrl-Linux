@@ -137,6 +137,12 @@ fn notifications(win: &Window, p: &prefs::Prefs) -> gtk::Widget {
         });
     }));
     if p.notify_enabled {
+        let w = win.clone();
+        g.add(&util::switch_row(Some("system-run-symbolic"), t("Run in the background"), Some(t("Keeps SeerrCtrl running after you close it, and starts it when you log in. Off: no notifications while it's closed.")), p.run_in_background, move |on| {
+            prefs::update(|p| p.run_in_background = on);
+            notify::schedule();
+            rebuild(&w);
+        }));
         g.add(&util::switch_row(None, t("Your requests"), Some(t("Approved, declined, failed, now available")), p.notify_mine, |on| {
             prefs::update(|p| p.notify_mine = on);
         }));

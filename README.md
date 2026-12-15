@@ -101,33 +101,17 @@ It installs into your own `~/.local` (no root): the app, its icon and its app-gr
   three times.
 - **In English, Dutch, French or German**, following your phone's language.
 
-## Build
+## Privacy
 
-```sh
-scripts/make-sysroot.sh                          # once: the phone's libraries (Alpine aarch64)
-scripts/build-phone.sh --release                 # cross-build for the phone
-PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the phone's ~/.local
-scripts/make-release.sh                          # the release tarball
-cargo run                                        # run on this computer for testing
-```
+SeerrCtrl only talks to your own Seerr server (and, if you turn on push, your own ntfy server).
+Profile pictures from Gravatar and Plex load only when you allow it. No analytics, no crash reports.
+Your sign-in stays in the phone's keyring. **Run in the background** (Settings › Notifications)
+decides whether SeerrCtrl keeps running after you close it: off, nothing of SeerrCtrl runs or starts
+at login.
 
-For checking screens on a device: `SEERRCTRL_TEST=1` runs a test instance with its own app id
-(`com.vknxworks.SeerrCtrl.Test`) that keeps its sign-in in a file in its data folder instead of the
-keyring (use it with temporary `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME`);
-`SEERRCTRL_TAB=discover|search|requests|issues|more` and `SEERRCTRL_PAGE=you|settings|admin|users|…`
-open a screen directly. `scripts/make-icon.py <SeerrCtrl>/app/src/main/res/ data/icons/com.vknxworks.SeerrCtrl.png night`
-makes the app icon from the Android launcher icon.
+## Not possible on Phosh
 
-Translations come from the Android app's strings: `python3 -I scripts/i18n.py table . <SeerrCtrl>/app/src/main/res`
-(with `data/i18n/manual-*.json` for the few strings only this version has).
-
-## Licence
-
-GPL-3.0-only, like SeerrCtrl. © VKNXWorks. SeerrCtrl is an independent app and isn't made by or
-affiliated with the Seerr, Jellyseerr or Overseerr projects. Movie and series data comes from TMDB
-through your server.
-
-Not possible on Phosh, so not in this version: hiding the app in screenshots and in the app
+Hiding the app in screenshots and in the app
 switcher (Phosh has no such feature for apps), hiding other apps' floating windows, the Android
 battery-restriction setting and asking Android for notification permission (Linux has neither),
 opening links in an in-app browser tab (no web view is used; links open in your browser), a share
@@ -140,3 +124,13 @@ is the Android one on its tile (with the dark-mode drawing): a desktop icon can'
 theme, and Phosh has no themed (monochrome) icons. **The theme choice** (System, Light, Dark, Pure
 black) is kept from earlier versions: SeerrCtrl for Android simply follows the phone's light or dark
 mode, which "System" (the default) does here.
+
+## Development
+
+Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## License
+
+GPL-3.0-only, like SeerrCtrl. © VKNXWorks. SeerrCtrl is an independent app and isn't made by or
+affiliated with the Seerr, Jellyseerr or Overseerr projects. Movie and series data comes from TMDB
+through your server.

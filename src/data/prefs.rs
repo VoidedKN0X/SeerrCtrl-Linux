@@ -24,6 +24,9 @@ pub struct Prefs {
     pub external_avatars: bool,
     // Notifications
     pub notify_enabled: bool,
+    /// "Run in the background": SeerrCtrl keeps running after its window closes and starts at login
+    /// while notifications are on. Off: nothing runs while it's closed.
+    pub run_in_background: bool,
     pub notify_mine: bool,
     pub notify_pending: bool,
     pub notify_issues: bool,
@@ -52,6 +55,7 @@ impl Default for Prefs {
             hide_available: false,
             external_avatars: false,
             notify_enabled: true,
+            run_in_background: true,
             notify_mine: true,
             notify_pending: true,
             notify_issues: true,
@@ -103,7 +107,7 @@ pub fn load() -> Prefs {
 
 pub fn save(p: &Prefs) {
     write_json(&path(), p);
-    set_autostart(p.notify_enabled && crate::data::session::configured() && !crate::ntfyctrl::in_use());
+    set_autostart(p.notify_enabled && p.run_in_background && crate::data::session::configured() && !crate::ntfyctrl::in_use());
 }
 
 pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
@@ -137,10 +141,28 @@ pub fn set_autostart(on: bool) {
         let _ = std::fs::remove_file(file);
         return;
     }
-    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "seerrctrl".into());
+    // Written again when it differs (a path that changed, or one with " (deleted)" from an update).
+    let exe = installed_exe();
     let _ = std::fs::create_dir_all(&dir);
-    let _ = std::fs::write(
-        file,
-        format!("[Desktop Entry]\nType=Application\nName=SeerrCtrl (notifications)\nComment=Checks your Seerr server for news\nExec={exe} --background\nIcon=com.vknxworks.SeerrCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"),
-    );
+    let text = format!("[Desktop Entry]\nType=Application\nName=SeerrCtrl (notifications)\nComment=Checks your Seerr server for news\nExec={exe} --background\nIcon=com.vknxworks.SeerrCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n");
+    if std::fs::read_to_string(&file).ok().as_deref() != Some(text.as_str()) {
+        let _ = std::fs::write(file, text);
+    }
+}
+
+/// The path to start SeerrCtrl by (autostart): the running binary's, without the " (deleted)" Linux
+/// adds to /proc/self/exe while an update replaces the file; if that file is gone, the installed one in
+/// ~/.local/bin, or just the program's name.
+fn installed_exe() -> String {
+    let exe = std::env::current_exe().ok().map(|p| p.display().to_string()).unwrap_or_default();
+    let exe = exe.strip_suffix(" (deleted)").unwrap_or(&exe).to_string();
+    let name = std::path::Path::new(&exe).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "seerrctrl".into());
+    let local = gtk::glib::home_dir().join(".local/bin").join(&name);
+    if !exe.is_empty() && std::path::Path::new(&exe).is_file() {
+        exe
+    } else if local.is_file() {
+        local.display().to_string()
+    } else {
+        name
+    }
 }

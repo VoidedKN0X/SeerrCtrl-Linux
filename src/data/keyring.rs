@@ -6,23 +6,22 @@ use std::collections::HashMap;
 
 use tokio::sync::OnceCell;
 
-static KR: OnceCell<Option<oo7::Keyring>> = OnceCell::const_new();
+static KR: OnceCell<oo7::Keyring> = OnceCell::const_new();
 
+/// The keyring, unlocked; None when it can't be opened within 15 s (no Secret Service, an unlock prompt
+/// nobody answers), so nothing waits on it for ever. Tried again next time.
 async fn keyring() -> Option<&'static oo7::Keyring> {
-    KR.get_or_init(|| async {
-        match oo7::Keyring::new().await {
-            Ok(k) => {
-                let _ = k.unlock().await;
-                Some(k)
-            }
-            Err(e) => {
-                tracing::warn!("keyring unavailable: {e}");
-                None
-            }
-        }
+    KR.get_or_try_init(|| async {
+        tokio::time::timeout(std::time::Duration::from_secs(15), async {
+            let k = oo7::Keyring::new().await.map_err(|e| tracing::warn!("keyring unavailable: {e}"))?;
+            let _ = k.unlock().await;
+            Ok::<_, ()>(k)
+        })
+        .await
+        .map_err(|_| tracing::warn!("the keyring didn't answer within 15 s"))?
     })
     .await
-    .as_ref()
+    .ok()
 }
 
 fn attrs(kind: &str) -> HashMap<&str, &str> {

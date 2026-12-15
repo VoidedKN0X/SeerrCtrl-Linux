@@ -948,5 +948,7 @@
 "{who} · {when} · {n} comment": "{who} · {when} · {n} reactie",
 "{who} · {when} · {n} comments": "{who} · {when} · {n} reacties",
 "🍅 Critics": "🍅 Critici",
-"🍿 Audience": "🍿 Publiek"
+"🍿 Audience": "🍿 Publiek",
+"Run in the background": "Op de achtergrond draaien",
+"Keeps SeerrCtrl running after you close it, and starts it when you log in. Off: no notifications while it's closed.": "Houdt SeerrCtrl actief nadat je het sluit en start het wanneer je inlogt. Uit: geen meldingen zolang het gesloten is."
 }
