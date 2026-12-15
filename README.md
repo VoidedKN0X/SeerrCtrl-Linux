@@ -10,6 +10,10 @@ with the Ctrl series look of the Android app. No Android runtime, no emulation, 
 
 Part of the Ctrl series by VKNXWorks.
 
+## Screenshots
+
+<p><img src="data/screenshots/1-discover.png" width="200" alt="Discover and request movies and series"> <img src="data/screenshots/2-requests.png" width="200" alt="Requests to approve"> <img src="data/screenshots/3-issues.png" width="200" alt="Issues"></p>
+
 ## Install on your phone (postmarketOS / Alpine, aarch64)
 
 **With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:

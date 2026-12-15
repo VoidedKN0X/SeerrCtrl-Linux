@@ -22,6 +22,24 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.SeerrCtrl.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Discover and request movies and series</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SeerrCtrl-Linux/main/data/screenshots/1-discover.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Requests to approve</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SeerrCtrl-Linux/main/data/screenshots/2-requests.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Issues</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SeerrCtrl-Linux/main/data/screenshots/3-issues.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Settings</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SeerrCtrl-Linux/main/data/screenshots/4-settings.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/VoidedKN0X/SeerrCtrl-Linux</url>
   <url type="bugtracker">https://github.com/VoidedKN0X/SeerrCtrl-Linux/issues</url>
   <url type="vcs-browser">https://github.com/VoidedKN0X/SeerrCtrl-Linux</url>
