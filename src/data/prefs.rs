@@ -61,7 +61,8 @@ impl Default for Prefs {
             notify_issues: true,
             notify_every: 15,
             push_enabled: false,
-            push_server: "https://ntfy.sh".into(),
+            // No server until you enter one: nothing goes to someone else's service unasked.
+            push_server: String::new(),
             push_endpoint: None,
             push_last: 0,
             lock_again: "immediately".into(),

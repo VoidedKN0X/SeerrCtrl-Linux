@@ -170,7 +170,11 @@ fn notifications(win: &Window, p: &prefs::Prefs) -> gtk::Widget {
 fn push_rows(win: &Window, g: &adw::PreferencesGroup, p: &prefs::Prefs) {
     let w = win.clone();
     let choice = util::choice_row(Some("weather-storm-symbolic"), t("Instant notifications"), &[t("Off (background checks only)"), t("ntfy")], p.push_enabled as u32, move |i| {
-        let on = i == 1;
+        let mut on = i == 1;
+        if on && prefs::load().push_server.trim().is_empty() {
+            w.toast(t("Enter your ntfy server first (your own, or a public one such as https://ntfy.sh)"));
+            on = false;
+        }
         prefs::update(|p| {
             p.push_enabled = on;
             if on {

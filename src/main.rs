@@ -40,6 +40,7 @@ macro_rules! unhook {
 }
 
 mod api;
+mod nethost;
 mod data;
 mod i18n;
 mod notify;

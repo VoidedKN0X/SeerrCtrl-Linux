@@ -204,6 +204,11 @@ fn connect(s: &Rc<Setup>) {
     }
     s.url.set_text(&base);
     if base.starts_with("http://") {
+        // A new server over plain HTTP only on your own network or VPN (the saved one stays).
+        if crate::nethost::public_plain_http(&base) && base != session::server().base_url.trim_end_matches('/') {
+            say(s, Some(t(crate::nethost::REFUSED)));
+            return;
+        }
         // http:// typed by hand: still say what that means before anything is sent.
         let s2 = s.clone();
         let b = base.clone();
@@ -252,7 +257,7 @@ fn connect(s: &Rc<Setup>) {
                 busy(&s, false);
                 say(&s, Some(&f("Secure connection failed ({a0}). If the server uses a self-signed certificate, turn on the option below.", &[("a0", &util::err_text(&e) as &dyn std::fmt::Display)])));
             }
-            Err(e) if !explicit && api::is_no_https(&e) => {
+            Err(e) if !explicit && api::is_no_https(&e) && !crate::nethost::public_plain_http(&api::to_http(&base)) => {
                 busy(&s, false);
                 let http = api::to_http(&base);
                 let (s2, h2) = (s.clone(), http.clone());

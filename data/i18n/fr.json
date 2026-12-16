@@ -950,5 +950,7 @@
 "{who} · {when} · {n} comment": "{who} · {when} · {n} commentaire",
 "{who} · {when} · {n} comments": "{who} · {when} · {n} commentaires",
 "🍅 Critics": "🍅 Critiques",
-"🍿 Audience": "🍿 Public"
+"🍿 Audience": "🍿 Public",
+"Enter your ntfy server first (your own, or a public one such as https://ntfy.sh)": "Saisissez d'abord votre serveur ntfy (le vôtre, ou un serveur public comme https://ntfy.sh)",
+"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Le HTTP non chiffré n'est autorisé que pour les adresses de votre propre réseau ou VPN. Utilisez https:// pour ce serveur."
 }

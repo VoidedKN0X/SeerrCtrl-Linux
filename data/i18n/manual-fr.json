@@ -30,5 +30,7 @@
  "{a0} · {a1}": "{a0} · {a1}",
  "{a0}: {a1}": "{a0}: {a1}",
  "Run in the background": "Fonctionner en arrière-plan",
- "Keeps SeerrCtrl running after you close it, and starts it when you log in. Off: no notifications while it's closed.": "Garde SeerrCtrl actif après sa fermeture et le lance à la connexion. Désactivé : aucune notification tant qu'il est fermé."
+ "Keeps SeerrCtrl running after you close it, and starts it when you log in. Off: no notifications while it's closed.": "Garde SeerrCtrl actif après sa fermeture et le lance à la connexion. Désactivé : aucune notification tant qu'il est fermé.",
+ "Enter your ntfy server first (your own, or a public one such as https://ntfy.sh)": "Saisissez d'abord votre serveur ntfy (le vôtre, ou un serveur public comme https://ntfy.sh)",
+ "Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Le HTTP non chiffré n'est autorisé que pour les adresses de votre propre réseau ou VPN. Utilisez https:// pour ce serveur."
 }
