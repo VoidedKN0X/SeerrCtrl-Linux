@@ -1,6 +1,6 @@
 # SeerrCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/SeerrCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/SeerrCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/SeerrCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/SeerrCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/SeerrCtrl-Linux?label=release)](https://github.com/VoidedKN0X/SeerrCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A native GTK4/libadwaita version of [SeerrCtrl](https://github.com/VoidedKN0X/SeerrCtrl), the app
 for [Seerr](https://github.com/seerr-team/seerr) (and the older Jellyseerr and Overseerr), for
@@ -13,29 +13,6 @@ Part of the Ctrl series by VKNXWorks.
 ## Screenshots
 
 <p><img src="data/screenshots/1-discover.png" width="200" alt="Discover and request movies and series"> <img src="data/screenshots/2-requests.png" width="200" alt="Requests to approve"> <img src="data/screenshots/3-issues.png" width="200" alt="Issues"></p>
-
-## Install on your phone (postmarketOS / Alpine, aarch64)
-
-**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
-
-```sh
-sudo apk add seerrctrl
-```
-
-It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
-
-**Or by hand, from a release:**
-
-Download `SeerrCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
-[latest release](https://github.com/VoidedKN0X/SeerrCtrl-Linux/releases/latest), then on the phone:
-
-```sh
-sudo apk add gtk4.0 libadwaita gnome-keyring
-tar xzf SeerrCtrl-Linux-*-aarch64-alpine.tar.gz && cd SeerrCtrl-Linux-*-aarch64-alpine
-sh install.sh
-```
-
-It installs into your own `~/.local` (no root): the app, its icon and its app-grid entry.
 
 ## Features
 
@@ -117,6 +94,40 @@ It installs into your own `~/.local` (no root): the app, its icon and its app-gr
   three times.
 - **In English, Dutch, French or German**, following your phone's language.
 
+## Install on your phone (postmarketOS / Alpine, aarch64)
+
+**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
+
+```sh
+sudo apk add seerrctrl
+```
+
+It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
+
+**Or by hand, from a release:**
+
+Download `SeerrCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
+[latest release](https://github.com/VoidedKN0X/SeerrCtrl-Linux/releases/latest), then on the phone:
+
+```sh
+sudo apk add gtk4.0 libadwaita gnome-keyring
+tar xzf SeerrCtrl-Linux-*-aarch64-alpine.tar.gz && cd SeerrCtrl-Linux-*-aarch64-alpine
+sh install.sh
+```
+
+It installs into your own `~/.local` (no root): the app, its icon and its app-grid entry.
+
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum SeerrCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify SeerrCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/SeerrCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
 ## Privacy
 
 SeerrCtrl only talks to your own Seerr server (and, if you turn on push, your own ntfy server).
@@ -124,6 +135,10 @@ Profile pictures from Gravatar and Plex load only when you allow it. No analytic
 Your sign-in stays in the phone's keyring. **Run in the background** (Settings › Notifications)
 decides whether SeerrCtrl keeps running after you close it: off, nothing of SeerrCtrl runs or starts
 at login.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/SeerrCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## Not possible on Phosh
 
@@ -144,17 +159,6 @@ mode, which "System" (the default) does here.
 ## Development
 
 Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
-
-## Built by GitHub
-
-**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
-from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
-builds has no secrets and the job that publishes runs none of the app's code.
-
-**Check a download.** Compare `sha256sum SeerrCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
-the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify SeerrCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/SeerrCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
-(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
 
 ## The Ctrl series
 
