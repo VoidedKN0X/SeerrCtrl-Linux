@@ -4,6 +4,7 @@
 //! get no cookie and https only.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 
@@ -74,14 +75,96 @@ pub fn load_into(pic: &gtk::Picture, url: Option<String>) {
         pic.set_paintable(Some(&t));
         return;
     }
+    // Only when the picture comes near the screen: a page of sideways rows has ten times more
+    // posters than fit on it, and every one is a request, a decode and a texture.
     let weak = pic.downgrade();
-    rt::spawn_local(async move {
-        if let Some(t) = texture(url).await {
-            if let Some(p) = weak.upgrade() {
-                p.set_paintable(Some(&t));
+    when_near_view(pic, move || {
+        rt::spawn_local(async move {
+            if let Some(t) = texture(url).await {
+                if let Some(p) = weak.upgrade() {
+                    p.set_paintable(Some(&t));
+                }
+            }
+        });
+    });
+}
+
+/// True when `w` is on screen or within one screen of it in every list it scrolls in: down the
+/// page and sideways along its row.
+fn near(w: &gtk::Widget) -> bool {
+    let mut cur = w.parent();
+    while let Some(p) = cur {
+        if let Some(sw) = p.downcast_ref::<gtk::ScrolledWindow>() {
+            let Some(b) = w.compute_bounds(sw) else { return false };
+            let (vw, vh) = (sw.width() as f32, sw.height() as f32);
+            if b.width() <= 0.0 || b.height() <= 0.0 || vw <= 0.0 || vh <= 0.0 {
+                return false;
+            }
+            if b.y() >= 2.0 * vh || b.y() + b.height() <= -vh || b.x() >= 2.0 * vw || b.x() + b.width() <= -vw {
+                return false;
             }
         }
-    });
+        cur = p.parent();
+    }
+    true
+}
+
+/// Runs `f` once, when `w` first comes on screen or within a screen of it, in every list it
+/// scrolls in (at once when it is in none). A card far along a row, far down the page or on a tab
+/// that is never opened never runs it.
+pub fn when_near_view(w: &impl IsA<gtk::Widget>, f: impl FnOnce() + 'static) {
+    type Watch = Vec<(gtk::Adjustment, glib::SignalHandlerId)>;
+    let w: gtk::Widget = w.clone().upcast();
+    let f: Rc<RefCell<Option<Box<dyn FnOnce()>>>> = Rc::new(RefCell::new(Some(Box::new(f))));
+    let watch: Rc<RefCell<Option<Watch>>> = Rc::default();
+    let weak = w.downgrade();
+    let check: Rc<dyn Fn()> = {
+        let (f, watch) = (f.clone(), watch.clone());
+        Rc::new(move || {
+            let Some(w) = weak.upgrade() else { return };
+            if f.borrow().is_none() || !w.is_mapped() || !near(&w) {
+                return;
+            }
+            for (adj, id) in watch.borrow_mut().take().unwrap_or_default() {
+                adj.disconnect(id);
+            }
+            let run = f.borrow_mut().take();
+            if let Some(run) = run {
+                run();
+            }
+        })
+    };
+    let on_map = {
+        let (check, watch, f) = (check.clone(), watch.clone(), f.clone());
+        move |w: &gtk::Widget| {
+            if f.borrow().is_none() {
+                return;
+            }
+            if watch.borrow().is_none() {
+                let mut ids: Watch = Vec::new();
+                let mut cur = w.parent();
+                while let Some(p) = cur {
+                    if let Some(sw) = p.downcast_ref::<gtk::ScrolledWindow>() {
+                        for adj in [sw.vadjustment(), sw.hadjustment()] {
+                            let (c1, c2) = (check.clone(), check.clone());
+                            ids.push((adj.clone(), adj.connect_value_changed(move |_| c1())));
+                            ids.push((adj.clone(), adj.connect_changed(move |_| c2())));
+                        }
+                    }
+                    cur = p.parent();
+                }
+                watch.replace(Some(ids));
+            }
+            // After this round of layout, when the card has its place.
+            let (c, c2) = (check.clone(), check.clone());
+            glib::idle_add_local_once(move || c());
+            glib::timeout_add_local_once(std::time::Duration::from_millis(150), move || c2());
+        }
+    };
+    if w.is_mapped() {
+        on_map(&w);
+    }
+    w.connect_map(on_map);
 }
 
 /// A picture of a fixed size, cropped to fill, with an icon until (or unless) it loads.

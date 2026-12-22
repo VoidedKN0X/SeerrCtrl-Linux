@@ -953,5 +953,8 @@
 "{who} · {when} · {n} comment": "{who} · {when} · {n} Kommentar",
 "{who} · {when} · {n} comments": "{who} · {when} · {n} Kommentare",
 "🍅 Critics": "🍅 Kritiker",
-"🍿 Audience": "🍿 Publikum"
+"🍿 Audience": "🍿 Publikum",
+"No network connection": "Keine Netzwerkverbindung",
+"The server refused the connection": "Der Server hat die Verbindung abgelehnt",
+"The server didn't answer": "Der Server hat nicht geantwortet"
 }

@@ -953,5 +953,8 @@
 "{who} · {when} · {n} comment": "{who} · {when} · {n} reactie",
 "{who} · {when} · {n} comments": "{who} · {when} · {n} reacties",
 "🍅 Critics": "🍅 Critici",
-"🍿 Audience": "🍿 Publiek"
+"🍿 Audience": "🍿 Publiek",
+"No network connection": "Geen netwerkverbinding",
+"The server refused the connection": "De server weigerde de verbinding",
+"The server didn't answer": "De server antwoordde niet"
 }

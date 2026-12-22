@@ -653,7 +653,15 @@ fn general(_win: &Window, id: i64) -> gtk::Widget {
     util::load(
         &slot,
         move || async move {
-            let main = api::get(&format!("/user/{id}/settings/main"), &[]).await?;
+            let mut main = api::get(&format!("/user/{id}/settings/main"), &[]).await?;
+            // Seerr 3 keeps the Discord IDs with the notification settings (a list, edited on that
+            // tab) and ignores a "discordId" sent here; older servers have the one ID on this page.
+            if main.get("discordId").is_none() {
+                let n = api::get(&format!("/user/{id}/settings/notifications"), &[]).await.unwrap_or(Value::Null);
+                if n.is_object() && n.get("discordIds").is_none() {
+                    main["discordId"] = json!("");
+                }
+            }
             let regions = api::get("/regions", &[]).await.unwrap_or(Value::Null);
             let langs = api::get("/languages", &[]).await.unwrap_or(Value::Null);
             Ok((main, regions, langs))
@@ -693,7 +701,7 @@ fn general(_win: &Window, id: i64) -> gtk::Widget {
                 .order(&["username", "email", "discordId", "discoverRegion", "streamingRegion", "originalLanguage"]);
             // The server leaves out fields a user never set; the web UI still offers them.
             let mut main = main;
-            for k in ["discordId", "discoverRegion", "streamingRegion", "originalLanguage"] {
+            for k in ["discoverRegion", "streamingRegion", "originalLanguage"] {
                 if main.get(k).is_none() {
                     main[k] = json!("");
                 }
@@ -803,8 +811,16 @@ fn notifications(id: i64) -> gtk::Widget {
         if n.b("webPushEnabled") {
             agents.push(("webpush", t("Web push")));
         }
+        // As Seerr's own page: an agent the server has switched off offers none of its fields.
+        let mut hide = vec!["emailEnabled", "discordEnabled", "telegramEnabled", "webPushEnabled", "notificationTypes", "telegramBotUsername", "discordEnabledTypes", "discordIds"];
+        if !n.b("emailEnabled") {
+            hide.push("pgpKey");
+        }
+        if !n.b("telegramEnabled") {
+            hide.extend(["telegramChatId", "telegramMessageThreadId", "telegramSendSilently"]);
+        }
         let spec = Spec::default()
-            .hide(&["emailEnabled", "discordEnabled", "telegramEnabled", "webPushEnabled", "notificationTypes", "telegramBotUsername", "discordEnabledTypes", "discordIds"])
+            .hide(&hide)
             .labels(&[("pgpKey", t("PGP public key (email)")), ("telegramChatId", t("Telegram chat ID")), ("telegramMessageThreadId", t("Telegram thread ID")), ("telegramSendSilently", t("Telegram: send silently")), ("pushoverSound", t("Pushover sound"))])
             .multiline(&["pgpKey"])
             .types(&[("pgpKey", "string"), ("pushbulletAccessToken", "string"), ("pushoverApplicationToken", "string"), ("pushoverUserKey", "string"), ("pushoverSound", "string"), ("telegramChatId", "string"), ("telegramMessageThreadId", "string"), ("telegramSendSilently", "bool")]);

@@ -316,8 +316,12 @@ fn arr_link(d: &Value, tv: bool) -> Option<String> {
 fn action_row(win: &Window, kind: &str, id: i64, d: &Value, status: MediaStatus, status4k: MediaStatus, reload: Rc<dyn Fn(bool)>) -> gtk::Widget {
     let tv = kind == "tv";
     let info = d.o("mediaInfo");
-    let fb = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(8).row_spacing(8).max_children_per_line(8).build();
-    util::margins(&fb, 14, 20, 14);
+    // Two groups, the same in every language: the buttons with words, wrapping at their own
+    // widths, and under them the row of square icon buttons. (In one flow the squares landed in
+    // the columns of the first line when a long label pushed them down: one stretched, one small.)
+    let fb = adw::WrapBox::builder().child_spacing(8).line_spacing(8).build();
+    let squares = util::hbox(8);
+    squares.set_halign(gtk::Align::Start);
     let can_request = session::can_any(&[perm::REQUEST, if tv { perm::REQUEST_TV } else { perm::REQUEST_MOVIE }]);
     let can4k = (if tv { session::series4k() } else { session::movie4k() }) && session::can_any(&[perm::REQUEST_4K, if tv { perm::REQUEST_4K_TV } else { perm::REQUEST_4K_MOVIE }]);
     let requestable = |st: MediaStatus| st == MediaStatus::Unknown || st == MediaStatus::Deleted || (tv && st == MediaStatus::Partial) || (tv && st == MediaStatus::Processing && session::partial_requests());
@@ -404,18 +408,18 @@ fn action_row(win: &Window, kind: &str, id: i64, d: &Value, status: MediaStatus,
             }
         });
     }
-    fb.append(&wl);
+    squares.append(&wl);
     if info.is_object() && session::can_any(&[perm::CREATE_ISSUES, perm::MANAGE_ISSUES]) && [status, status4k].iter().any(|s| matches!(s, MediaStatus::Available | MediaStatus::Partial)) {
         let b = util::square("dialog-warning-symbolic", t("Report an issue"));
         let (w, d2) = (win.clone(), d.clone());
         b.connect_clicked(move |_| report_issue(&w, &d2, tv));
-        fb.append(&b);
+        squares.append(&b);
     }
     if session::can_any(&[perm::MANAGE_REQUESTS, perm::MANAGE_BLOCKLIST]) {
         let b = util::square("applications-engineering-symbolic", t("Manage"));
         let (w, d2, k, rl) = (win.clone(), d.clone(), kind.to_string(), reload.clone());
         b.connect_clicked(move |_| manage_sheet(&w, &d2, &k, rl.clone()));
-        fb.append(&b);
+        squares.append(&b);
     }
     if let Some(link) = arr_link(d, tv) {
         let b = util::square("seerr-external-symbolic", t("Open in ArrCtrl"));
@@ -423,9 +427,15 @@ fn action_row(win: &Window, kind: &str, id: i64, d: &Value, status: MediaStatus,
             crate::ui::lock::expect_return();
             let _ = gio::AppInfo::launch_default_for_uri(&link, gio::AppLaunchContext::NONE);
         });
-        fb.append(&b);
+        squares.append(&b);
     }
-    fb.upcast()
+    let col = util::vbox(8);
+    util::margins(&col, 14, 20, 14);
+    if fb.first_child().is_some() {
+        col.append(&fb);
+    }
+    col.append(&squares);
+    col.upcast()
 }
 
 fn download_status(s: &str) -> String {
