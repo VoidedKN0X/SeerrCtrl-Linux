@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-22)
+
+Discover opens faster and uses less data: posters now load as they come near the screen instead of all at once. A title's buttons keep one tidy layout in every language, account settings show the fields your server really has, and connection problems are explained in plain words.
+
 ## v1.0.10 (2026-12-22)
 
 The tab bar now blurs what is behind it, so its icons stay readable over posters and buttons. The app lock is harder to get around: it stays on if its file is deleted and SeerrCtrl locks when the phone locks or sleeps. With JellyCtrl installed, Play opens an available film straight in JellyCtrl. Tapping the tab you are already on scrolls its list back to the top, and messages show above the tab bar.
