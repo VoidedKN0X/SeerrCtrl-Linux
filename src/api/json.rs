@@ -200,7 +200,7 @@ pub fn humanize(key: &str) -> String {
     }
 }
 
-/// A language code's name in English (Seerr's language list uses English names too).
+/// A language code's name, in the phone's language.
 pub fn language_name(code: &str) -> String {
     let names = [
         ("en", "English"), ("nl", "Dutch"), ("fr", "French"), ("de", "German"), ("es", "Spanish"), ("it", "Italian"), ("ja", "Japanese"), ("ko", "Korean"),
@@ -208,7 +208,7 @@ pub fn language_name(code: &str) -> String {
         ("pl", "Polish"), ("tr", "Turkish"), ("hi", "Hindi"), ("ar", "Arabic"), ("he", "Hebrew"), ("th", "Thai"), ("cs", "Czech"), ("hu", "Hungarian"),
         ("el", "Greek"), ("id", "Indonesian"), ("uk", "Ukrainian"), ("ro", "Romanian"), ("ta", "Tamil"), ("te", "Telugu"), ("ml", "Malayalam"), ("fa", "Persian"),
     ];
-    names.iter().find(|(c, _)| *c == code).map(|(_, n)| n.to_string()).unwrap_or_else(|| code.to_string())
+    names.iter().find(|(c, _)| *c == code).map(|(_, n)| crate::i18n::t(n).to_string()).unwrap_or_else(|| code.to_string())
 }
 
 /// 1234567 → "1,234,567".
