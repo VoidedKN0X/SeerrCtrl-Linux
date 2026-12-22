@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-22)
+
+The tab bar now blurs what is behind it, so its icons stay readable over posters and buttons. The app lock is harder to get around: it stays on if its file is deleted and SeerrCtrl locks when the phone locks or sleeps. With JellyCtrl installed, Play opens an available film straight in JellyCtrl. Tapping the tab you are already on scrolls its list back to the top, and messages show above the tab bar.
+
 ## v1.0.9 (2026-12-16)
 
 A new server over plain HTTP is only accepted on your own network or VPN (the server you already use keeps working), and instant notifications no longer come with ntfy.sh filled in: you enter your own ntfy server first.
