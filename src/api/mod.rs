@@ -307,32 +307,9 @@ impl Api {
     }
 }
 
+/// Why a request failed, in plain words (never the system's own text).
 pub fn root_cause(e: &dyn std::error::Error) -> String {
-    let mut cur: &dyn std::error::Error = e;
-    while let Some(next) = cur.source() {
-        cur = next;
-    }
-    let s = cur.to_string();
-    plain_cause(&if s.is_empty() { e.to_string() } else { s })
-}
-
-/// The system's reason in words for a person: "Network is unreachable (os error 101)" becomes
-/// "No network connection"; any other reason only loses its "(os error N)".
-pub fn plain_cause(s: &str) -> String {
-    use crate::i18n::t;
-    let (text, code) = match s.rfind(" (os error ") {
-        Some(i) if s.ends_with(')') => (s[..i].trim(), s[i + 11..s.len() - 1].parse::<i32>().ok()),
-        _ => (s.trim(), None),
-    };
-    match code {
-        // ENETDOWN, ENETUNREACH
-        Some(100 | 101) => t("No network connection").to_string(),
-        // ECONNREFUSED
-        Some(111) => t("The server refused the connection").to_string(),
-        // ETIMEDOUT, EHOSTDOWN, EHOSTUNREACH
-        Some(110 | 112 | 113) => t("The server didn't answer").to_string(),
-        _ => text.to_string(),
-    }
+    crate::plain::error(e)
 }
 
 fn error_message(code: u16, text: &str) -> String {
@@ -434,12 +411,12 @@ pub fn poke_window() {
 mod tests {
     #[test]
     fn system_errors_are_said_in_words() {
-        assert_eq!(super::plain_cause("Network is unreachable (os error 101)"), "No network connection");
-        assert_eq!(super::plain_cause("Connection refused (os error 111)"), "The server refused the connection");
-        assert_eq!(super::plain_cause("Operation timed out (os error 110)"), "The server didn't answer");
-        assert_eq!(super::plain_cause("No route to host (os error 113)"), "The server didn't answer");
+        assert_eq!(crate::plain::cause("Network is unreachable (os error 101)"), "No network connection");
+        assert_eq!(crate::plain::cause("Connection refused (os error 111)"), "The server refused the connection");
+        assert_eq!(crate::plain::cause("Operation timed out (os error 110)"), "The server didn't answer");
+        assert_eq!(crate::plain::cause("No route to host (os error 113)"), "The server didn't answer");
         // Any other reason keeps its words and loses the number.
-        assert_eq!(super::plain_cause("Connection reset by peer (os error 104)"), "Connection reset by peer");
-        assert_eq!(super::plain_cause("certificate has expired"), "certificate has expired");
+        assert_eq!(crate::plain::cause("Connection reset by peer (os error 104)"), "The connection was interrupted");
+        assert_eq!(crate::plain::cause("certificate has expired"), "certificate has expired");
     }
 }
