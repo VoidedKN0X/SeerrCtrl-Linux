@@ -24,6 +24,10 @@ pub mod you;
 pub fn debug_page(w: &window::Window, p: &str) {
     match p {
         "you" => w.push(&you::page(w)),
+        #[cfg(feature = "testhooks")]
+        "app-lock" => lock::request(w, lock::PinRequest::Enable, |_| {}),
+        #[cfg(feature = "testhooks")]
+        "toast" => w.toast("A message that is long enough to wrap over two lines"),
         "settings" => w.push(&settings::page(w)),
         "admin" => w.push(&admin::page(w)),
         "users" => w.push(&users::users_page(w)),
@@ -57,15 +61,6 @@ pub fn debug_page(w: &window::Window, p: &str) {
 pub mod release;
 #[cfg(feature = "testhooks")]
 pub mod frametest;
-/// SeerrCtrl blurs nothing (neither does Android's): what the shared frametest.rs reports for the blur.
-#[cfg(feature = "testhooks")]
-pub mod blurbar {
-    pub fn enabled() -> bool {
-        false
-    }
-    pub fn radius() -> f64 {
-        0.0
-    }
-}
+pub mod blurbar;
 #[cfg(feature = "testhooks")]
 pub mod soak;

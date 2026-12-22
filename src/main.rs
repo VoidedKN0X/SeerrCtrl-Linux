@@ -73,6 +73,8 @@ pub fn app_id() -> &'static str {
 }
 
 fn main() -> glib::ExitCode {
+    // No core dumps: they would hold keys and whatever is on screen.
+    data::guard::harden_process();
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()))
         .init();
@@ -90,6 +92,21 @@ fn main() -> glib::ExitCode {
         ui::soak::font("SEERRCTRL_TEST_FONT");
         theme::init("/com/vknxworks/SeerrCtrl", &p.theme, p.wallpaper_colour, p.reduce_transparency);
         install_actions(app);
+        // The phone locks its screen or goes to sleep: SeerrCtrl locks with it.
+        data::guard::on_screen_lock(|| {
+            if let Some(w) = ui::window::Window::current() {
+                ui::lock::lock_now(&w);
+            }
+        });
+        // The app lock's state in the keyring and in the app's files are brought in line, off the
+        // start path (it asks the keyring). A lock taken off by deleting a file comes back on.
+        rt::spawn_local(async {
+            if rt::run(data::lock::reconcile()).await {
+                if let Some(w) = ui::window::Window::current() {
+                    ui::lock::show(&w);
+                }
+            }
+        });
         // NtfyCtrl wakes SeerrCtrl for a push or a due check (see ntfyctrl.rs).
         ntfyctrl::install_action(app, notify::on_wake);
     });

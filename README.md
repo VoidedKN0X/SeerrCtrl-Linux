@@ -71,8 +71,10 @@ Part of the Ctrl series by VKNXWorks.
   in the keyring; your sign-in is kept in the keyring and, with notifications off, also sealed with
   the PIN while the app is locked. Wrong PINs wait 30 seconds after 5 tries, doubling up to 15
   minutes; the PIN is needed after a restart and every 72 hours. Lock again straight away, after
-  1, 5 or 15 minutes or 1 hour away, or only when the app restarts. "Forgot PIN?" logs out after
-  you confirm with your phone's own password. With the lock on, notifications only say what kind
+  1, 5 or 15 minutes or 1 hour away, or only when the app restarts, and always when the phone locks
+  its screen or goes to sleep. The lock stays on when its file is deleted, and the wait after wrong
+  PINs can't be reset that way. "Forgot PIN?" logs out after you confirm with your phone's own
+  password. With the lock on, notifications only say what kind
   of news it is, with no titles, names, posters or buttons.
 - **Private by default**: profile pictures from Gravatar and Plex are off unless you turn them on,
   the session only ever goes to your own server (never across a redirect), and SeerrCtrl has no

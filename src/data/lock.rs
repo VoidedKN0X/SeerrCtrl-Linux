@@ -32,6 +32,8 @@ const MAX_TRIES: u32 = 5;
 const PIN_EVERY_S: f64 = 72.0 * 3600.0;
 
 static KEY: Mutex<Option<Vec<u8>>> = Mutex::new(None);
+/// The keyring knows of a lock (see [reconcile]): the lock is on even when lock.json is gone.
+static MARKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -131,7 +133,59 @@ async fn derive(pin: &str, salt: &[u8], pepper: Vec<u8>) -> Vec<u8> {
 
 /// A PIN is set, so the app lock is on.
 pub fn enabled() -> bool {
-    !read().pin_wrapped.is_empty()
+    !read().pin_wrapped.is_empty() || MARKED.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+fn mark_of(f: &File) -> super::guard::Mark {
+    super::guard::Mark { on: true, failed: f.failed, wait_ms: (f.lockout_remaining.max(0.0) * 1000.0) as i64 }
+}
+
+/// Writes the keyring's copy of the lock state (that a lock is set, the wrong-PIN count and wait).
+async fn save_mark(f: &File) {
+    if keyring::set("lock-mark", "App lock state", &serde_json::to_vec(&mark_of(f)).unwrap_or_default()).await {
+        MARKED.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// What [reconcile] does with the keyring's copy: whether the lock is on although the file has no
+/// PIN, and the wrong-PIN count and wait (seconds) that hold: the larger of each.
+fn merge_mark(file_has_pin: bool, failed: u32, wait_s: f64, m: &super::guard::Mark) -> (bool, u32, f64) {
+    (m.on && !file_has_pin, failed.max(m.failed), wait_s.max(m.wait_ms as f64 / 1000.0))
+}
+
+/// Call once at start: brings lock.json and the keyring's copy in line. A lock the keyring knows of
+/// stays on when lock.json was deleted (the PIN can't be checked any more then: "Forgot PIN?" is
+/// the way on), and the larger wrong-PIN count and wait win, so deleting the file doesn't reset the
+/// wait either. A lock set by a release before this is written to the keyring here. With a keyring
+/// that doesn't answer, lock.json is what counts. True when it turned a lock back on.
+pub async fn reconcile() -> bool {
+    let mut f = read();
+    let has_pin = !f.pin_wrapped.is_empty();
+    match keyring::read("lock-mark").await {
+        Ok(Some(b)) => {
+            let Ok(m) = serde_json::from_slice::<super::guard::Mark>(&b) else { return false };
+            if !m.on {
+                return false;
+            }
+            MARKED.store(true, std::sync::atomic::Ordering::SeqCst);
+            let (back_on, failed, wait) = merge_mark(has_pin, f.failed, f.lockout_remaining.max(0.0), &m);
+            if failed > f.failed || wait > f.lockout_remaining.max(0.0) {
+                if wait > f.lockout_remaining.max(0.0) {
+                    f.lockout_remaining = wait;
+                    f.lockout_base = uptime();
+                    f.lockout_boot = boot_id();
+                }
+                f.failed = failed;
+                write(&f);
+            }
+            back_on
+        }
+        Ok(None) if has_pin => {
+            save_mark(&f).await;
+            false
+        }
+        _ => false,
+    }
 }
 
 pub fn bio_enabled() -> bool {
@@ -186,6 +240,7 @@ pub async fn set_up(pin: &str) -> bool {
     keyring::delete("lock-bio").await;
     mark_pin_used(&mut f);
     write(&f);
+    save_mark(&f).await;
     *KEY.lock().unwrap() = Some(key);
     true
 }
@@ -233,12 +288,18 @@ pub async fn unlock_with_pin(pin: &str) -> PinResult {
             f.lockout_boot = boot_id();
             write(&f);
         }
+        save_mark(&read()).await;
         return PinResult::Wrong;
     };
     let mut f = read();
+    let had_failed = f.failed > 1;
     f.failed = 0;
     mark_pin_used(&mut f);
     write(&f);
+    // The keyring's copy is written on the first unlock with this version and after wrong tries.
+    if had_failed || !MARKED.load(std::sync::atomic::Ordering::SeqCst) {
+        save_mark(&f).await;
+    }
     *KEY.lock().unwrap() = Some(key);
     PinResult::Ok
 }
@@ -291,7 +352,7 @@ pub async fn unlock_with_bio() -> bool {
 /// Wipes the vault key from memory: the app is locked.
 pub fn close() {
     if let Some(mut k) = KEY.lock().unwrap().take() {
-        k.iter_mut().for_each(|b| *b = 0);
+        super::guard::wipe(&mut k);
     }
 }
 
@@ -301,6 +362,8 @@ pub async fn disable() {
     keyring::delete("lock-bio").await;
     keyring::delete("lock-pepper").await;
     let _ = std::fs::remove_file(path());
+    keyring::delete("lock-mark").await;
+    MARKED.store(false, std::sync::atomic::Ordering::SeqCst);
 }
 
 pub fn is_sealed(v: &str) -> bool {
@@ -415,5 +478,21 @@ pub async fn confirm_owner() -> Option<bool> {
         Ok(v) => Some(v.child_value(0).child_value(0).get::<bool>().unwrap_or(false)),
         Err(e) if e.to_string().contains("ServiceUnknown") => None,
         Err(_) => Some(false),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::guard::Mark;
+
+    #[test]
+    fn the_keyring_copy_keeps_a_lock_and_its_wait() {
+        // lock.json deleted: the lock comes back on, with the count and the wait the keyring kept.
+        assert_eq!(super::merge_mark(false, 0, 0.0, &Mark { on: true, failed: 7, wait_ms: 60_000 }), (true, 7, 60.0));
+        // Both there: nothing is turned on again, and the larger count and wait hold.
+        assert_eq!(super::merge_mark(true, 3, 30.0, &Mark { on: true, failed: 1, wait_ms: 0 }), (false, 3, 30.0));
+        assert_eq!(super::merge_mark(true, 0, 0.0, &Mark { on: true, failed: 5, wait_ms: 30_000 }), (false, 5, 30.0));
+        // A lock that was turned off has no mark that is "on".
+        assert_eq!(super::merge_mark(false, 0, 0.0, &Mark::default()).0, false);
     }
 }

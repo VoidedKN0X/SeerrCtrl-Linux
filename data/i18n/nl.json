@@ -259,6 +259,7 @@
 "Enter your app PIN to turn the lock off.": "Vul je app-pincode in om de vergrendeling uit te zetten.",
 "Enter your current PIN": "Vul je huidige pincode in",
 "Enter your email first": "Vul eerst je e-mailadres in",
+"Enter your ntfy server first (your own, or a public one such as https://ntfy.sh)": "Geef eerst je ntfy-server in (je eigen server, of een openbare zoals https://ntfy.sh)",
 "Episode": "Aflevering",
 "Episode runtime": "Duur van een aflevering",
 "Episode {a0}": "Aflevering {a0}",
@@ -480,7 +481,9 @@
 "Pick at least one season": "Kies minstens één seizoen",
 "Pick server, quality profile and folder when requesting.": "Server, kwaliteitsprofiel en map kiezen bij het aanvragen.",
 "Pick where to keep it": "Kies waar je het bewaart",
+"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Gewone HTTP is alleen toegestaan voor adressen op je eigen netwerk of VPN. Gebruik https:// voor deze server.",
 "Play 4K": "4K afspelen",
+"Play in JellyCtrl": "Afspelen in JellyCtrl",
 "Play on {a0}": "Afspelen op {a0}",
 "Plex": "Plex",
 "Plex answered HTTP {a0}": "Plex antwoordde met HTTP {a0}",
@@ -950,7 +953,5 @@
 "{who} · {when} · {n} comment": "{who} · {when} · {n} reactie",
 "{who} · {when} · {n} comments": "{who} · {when} · {n} reacties",
 "🍅 Critics": "🍅 Critici",
-"🍿 Audience": "🍿 Publiek",
-"Enter your ntfy server first (your own, or a public one such as https://ntfy.sh)": "Geef eerst je ntfy-server in (je eigen server, of een openbare zoals https://ntfy.sh)",
-"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Gewone HTTP is alleen toegestaan voor adressen op je eigen netwerk of VPN. Gebruik https:// voor deze server."
+"🍿 Audience": "🍿 Publiek"
 }

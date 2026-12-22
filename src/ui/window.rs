@@ -155,9 +155,21 @@ impl Window {
             a.play();
         });
     }
+    /// Messages sit above the floating tab bar while the tabs show, not on it.
+    fn lift_toasts(&self) {
+        if self.0.nav.visible_page().and_then(|p| p.tag()).is_some_and(|t| t == "home") {
+            self.0.toasts.add_css_class("above-bar");
+        } else {
+            self.0.toasts.remove_css_class("above-bar");
+        }
+    }
     pub fn toast(&self, text: &str) {
-        let t = adw::Toast::new(text);
+        // A long text wraps instead of being cut off at the edge of the message.
+        let t = adw::Toast::new("");
+        let label = gtk::Label::builder().label(text).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(34).justify(gtk::Justification::Center).build();
+        t.set_custom_title(Some(&label));
         t.set_timeout(4);
+        self.lift_toasts();
         self.0.toasts.add_toast(t);
     }
     pub fn set_tabs(&self, s: Option<adw::ViewStack>) {

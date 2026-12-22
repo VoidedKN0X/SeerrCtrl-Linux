@@ -322,8 +322,20 @@ fn action_row(win: &Window, kind: &str, id: i64, d: &Value, status: MediaStatus,
     let can4k = (if tv { session::series4k() } else { session::movie4k() }) && session::can_any(&[perm::REQUEST_4K, if tv { perm::REQUEST_4K_TV } else { perm::REQUEST_4K_MOVIE }]);
     let requestable = |st: MediaStatus| st == MediaStatus::Unknown || st == MediaStatus::Deleted || (tv && st == MediaStatus::Partial) || (tv && st == MediaStatus::Processing && session::partial_requests());
     if let (Some(url), true) = (info.s("mediaUrl"), matches!(status, MediaStatus::Available | MediaStatus::Partial)) {
-        let b = util::icon_text_button("media-playback-start-symbolic", &f("Play on {a0}", &[("a0", &session::media_server().label() as &dyn std::fmt::Display)]), &["suggested-action", "big-button"]);
-        b.connect_clicked(move |_| util::open_url(&url));
+        // A film that is there opens straight in JellyCtrl when that app is installed (it finds the
+        // title in your own library by its ids); otherwise, and when that fails, in the browser.
+        let link = jellyctrl_link(tv, id, d).filter(|_| matches!(session::media_server(), crate::api::models::MediaServer::Jellyfin) && jellyctrl_installed());
+        let label = if link.is_some() { t("Play in JellyCtrl").to_string() } else { f("Play on {a0}", &[("a0", &session::media_server().label() as &dyn std::fmt::Display)]) };
+        let b = util::icon_text_button("media-playback-start-symbolic", &label, &["suggested-action", "big-button"]);
+        b.connect_clicked(move |_| {
+            if let Some(link) = &link {
+                crate::ui::lock::expect_return();
+                if gtk::gio::AppInfo::launch_default_for_uri(link, gtk::gio::AppLaunchContext::NONE).is_ok() {
+                    return;
+                }
+            }
+            util::open_url(&url);
+        });
         fb.append(&b);
     }
     if let (Some(url), true) = (info.s("mediaUrl4k"), matches!(status4k, MediaStatus::Available | MediaStatus::Partial)) {
@@ -1133,4 +1145,45 @@ pub fn manage_sheet(_win: &Window, details: &Value, kind: &str, changed: Rc<dyn 
     d.set_child(Some(&tvw));
     d.set_content_height(560);
     util::present(&d);
+}
+
+fn jellyctrl_installed() -> bool {
+    let name = "applications/com.vknxworks.JellyCtrl.desktop";
+    std::iter::once(gtk::glib::user_data_dir()).chain(gtk::glib::system_data_dirs()).any(|d| d.join(name).exists())
+}
+
+/// The link JellyCtrl opens for a film (jellyctrl://item?type=movie&tmdb=…&imdb=…&title=…&year=…).
+/// None for shows (JellyCtrl takes single episodes, not a whole show).
+fn jellyctrl_link(tv: bool, tmdb: i64, d: &Value) -> Option<String> {
+    if tv || tmdb <= 0 {
+        return None;
+    }
+    let enc = |v: &str| url::form_urlencoded::byte_serialize(v.as_bytes()).collect::<String>();
+    let mut link = format!("jellyctrl://item?type=movie&tmdb={tmdb}");
+    let imdb = d.get("imdbId").and_then(Value::as_str).or_else(|| d.get("externalIds").and_then(|e| e.get("imdbId")).and_then(Value::as_str));
+    if let Some(i) = imdb.filter(|i| i.starts_with("tt")) {
+        link.push_str(&format!("&imdb={}", enc(i)));
+    }
+    if let Some(title) = d.get("title").and_then(Value::as_str).filter(|x| !x.is_empty()) {
+        link.push_str(&format!("&title={}", enc(title)));
+    }
+    if let Some(y) = d.get("releaseDate").and_then(Value::as_str).and_then(|r| r.get(..4)).filter(|y| y.chars().all(|c| c.is_ascii_digit())) {
+        link.push_str(&format!("&year={y}"));
+    }
+    Some(link)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    #[test]
+    fn films_open_in_jellyctrl_by_their_ids() {
+        let d = json!({"title": "The Matrix & more", "releaseDate": "1999-03-31", "externalIds": {"imdbId": "tt0133093"}});
+        assert_eq!(super::jellyctrl_link(false, 603, &d).as_deref(), Some("jellyctrl://item?type=movie&tmdb=603&imdb=tt0133093&title=The+Matrix+%26+more&year=1999"));
+        // Without a date or an IMDb id the TMDB id and the title still do.
+        assert_eq!(super::jellyctrl_link(false, 11, &json!({"title": "Star"})).as_deref(), Some("jellyctrl://item?type=movie&tmdb=11&title=Star"));
+        // Shows aren't handed over.
+        assert_eq!(super::jellyctrl_link(true, 1399, &d), None);
+    }
 }

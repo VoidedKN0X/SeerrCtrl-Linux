@@ -139,3 +139,7 @@ row.error, row.error label.title { color: var(--destructive-color); }
 .egg-note { animation: egg-pop 450ms ease-out; }
 /* OutlinedButton: a thin edge, no fill. */
 .outline-button { background: transparent; border: 1px solid var(--ctrl-border); }
+/* Messages above the floating tab bar. */
+toastoverlay.above-bar > toast { margin-bottom: 76px; }
+/* What the floating bar blurs is drawn on the page background, like Haze's backgroundColor. */
+.ctrl-blur-source { background-color: var(--window-bg-color); }

@@ -259,6 +259,7 @@
 "Enter your app PIN to turn the lock off.": "Gib deine App-PIN ein, um die Sperre auszuschalten.",
 "Enter your current PIN": "Aktuelle PIN eingeben",
 "Enter your email first": "Gib zuerst deine E-Mail ein",
+"Enter your ntfy server first (your own, or a public one such as https://ntfy.sh)": "Gib zuerst deinen ntfy-Server ein (deinen eigenen oder einen öffentlichen wie https://ntfy.sh)",
 "Episode": "Folge",
 "Episode runtime": "Folgenlaufzeit",
 "Episode {a0}": "Folge {a0}",
@@ -480,7 +481,9 @@
 "Pick at least one season": "Wähle mindestens eine Staffel",
 "Pick server, quality profile and folder when requesting.": "Beim Anfragen Server, Qualitätsprofil und Ordner wählen.",
 "Pick where to keep it": "Wähle, wo sie liegen soll",
+"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Unverschlüsseltes HTTP ist nur für Adressen in deinem eigenen Netzwerk oder VPN erlaubt. Verwende https:// für diesen Server.",
 "Play 4K": "4K abspielen",
+"Play in JellyCtrl": "In JellyCtrl abspielen",
 "Play on {a0}": "Auf {a0} abspielen",
 "Plex": "Plex",
 "Plex answered HTTP {a0}": "Plex hat mit HTTP {a0} geantwortet",
@@ -950,7 +953,5 @@
 "{who} · {when} · {n} comment": "{who} · {when} · {n} Kommentar",
 "{who} · {when} · {n} comments": "{who} · {when} · {n} Kommentare",
 "🍅 Critics": "🍅 Kritiker",
-"🍿 Audience": "🍿 Publikum",
-"Enter your ntfy server first (your own, or a public one such as https://ntfy.sh)": "Gib zuerst deinen ntfy-Server ein (deinen eigenen oder einen öffentlichen wie https://ntfy.sh)",
-"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Unverschlüsseltes HTTP ist nur für Adressen in deinem eigenen Netzwerk oder VPN erlaubt. Verwende https:// für diesen Server."
+"🍿 Audience": "🍿 Publikum"
 }
