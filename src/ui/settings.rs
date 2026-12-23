@@ -65,7 +65,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         g.add(&util::nav_row(Some("dialog-password-symbolic"), t("Change app PIN"), Some(&f("At least {a0} digits, separate from your phone's PIN", &[("a0", &lock::PIN_MIN as &dyn std::fmt::Display)])), move || {
             crate::ui::lock::request(&w, PinRequest::Change, |_| {});
         }));
-        let fp = util::switch_row(Some("seerr-fingerprint-symbolic"), t("Unlock with fingerprint"), Some(t("Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.")), lock::bio_enabled(), |on| {
+        let fp = util::switch_row(Some("seerr-fingerprint-symbolic"), t("Unlock with fingerprint"), Some(t("Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.")), lock::bio_enabled(), |on| {
             if on == lock::bio_enabled() {
                 return;
             }

@@ -448,7 +448,7 @@
 "Only an admin can do that": "Seul un admin peut faire cela",
 "Only another admin can change your permissions.": "Seul un autre admin peut modifier vos autorisations.",
 "Only https addresses have a certificate": "Seules les adresses https ont un certificat",
-"Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.": "Uniquement la biométrie forte comme votre empreinte, vérifiée par le matériel sécurisé du téléphone. Le code PIN reste requis après un redémarrage et toutes les 72 heures.",
+"Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.": "Votre empreinte, vérifiée par le téléphone lui-même. Le code PIN reste nécessaire après un redémarrage et toutes les 72 heures.",
 "Only turn on if you know what it does; it can lock you out of the web UI over plain HTTP.": "N'activez que si vous savez ce que cela fait ; cela peut vous bloquer l'accès à l'interface web en HTTP simple.",
 "Only when the app restarts": "Seulement au redémarrage de l'app",
 "Open": "Ouverts",
