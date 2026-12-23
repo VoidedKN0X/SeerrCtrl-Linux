@@ -1001,5 +1001,6 @@
 "This can't be undone. Your phone may ask for its password first.": "Das lässt sich nicht rückgängig machen. Dein Smartphone fragt vielleicht zuerst nach seinem Passwort.",
 "Delete and reset": "Zurücksetzen",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal.",
-"SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires.": "SeerrCtrl wurde zurückgesetzt, konnte sich aber nicht beim Server abmelden. Die alte Anmeldung gilt dort vielleicht noch, bis sie abläuft."
+"SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires.": "SeerrCtrl wurde zurückgesetzt, konnte sich aber nicht beim Server abmelden. Die alte Anmeldung gilt dort vielleicht noch, bis sie abläuft.",
+"Seerr's webhook": "Webhook von Seerr"
 }

@@ -651,6 +651,7 @@ pub fn agent_page(agent: &'static str) -> adw::NavigationPage {
         let types = util::vbox(0);
         for (bit, l) in notification_types() {
             let cb = gtk::CheckButton::with_label(l);
+            util::wrap_check(&cb);
             cb.set_active(form.get("types").as_i64().unwrap_or(0) & bit != 0);
             let f2 = form.clone();
             cb.connect_toggled(move |cb| {

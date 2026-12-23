@@ -459,6 +459,8 @@ pub fn poster_card(tile: &Tile, width: i32) -> gtk::Widget {
     let icon = if tile.kind == "person" { "avatar-default-symbolic" } else { "video-x-generic-symbolic" };
     let pic = crate::ui::img::framed(session::tmdb(tile.image.as_deref(), "w342"), width, h, icon, "poster");
     let ov = gtk::Overlay::new();
+    // (As wide as the poster, not as its column: the status dot belongs on the poster.)
+    ov.set_halign(gtk::Align::Start);
     ov.set_child(Some(&pic));
     if tile.kind == "movie" || tile.kind == "tv" {
         let badge = gtk::Label::new(Some(if tile.kind == "tv" { t("SERIES") } else { t("MOVIE") }));
@@ -743,5 +745,15 @@ pub fn copy(text: &str) {
     if let Some(d) = gtk::gdk::Display::default() {
         d.clipboard().set_text(text);
         toast(t("Copied"));
+    }
+}
+
+/// A tick box's words go on in a next line when they don't fit on one: a tick box that can't shrink
+/// makes its page or dialog wider than the screen (large text, longer languages).
+pub fn wrap_check(c: &gtk::CheckButton) {
+    if let Some(l) = c.last_child().and_downcast::<gtk::Label>() {
+        l.set_wrap(true);
+        l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        l.set_xalign(0.0);
     }
 }

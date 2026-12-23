@@ -40,5 +40,6 @@
 "Delete and reset": "Wissen en resetten",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
 "Something went wrong": "Er ging iets mis",
-"SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires.": "SeerrCtrl is gereset, maar kon niet uitloggen bij de server. De oude aanmelding werkt daar misschien nog tot ze verloopt."
+"SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires.": "SeerrCtrl is gereset, maar kon niet uitloggen bij de server. De oude aanmelding werkt daar misschien nog tot ze verloopt.",
+"Seerr's webhook": "Webhook van Seerr"
 }

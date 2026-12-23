@@ -155,7 +155,7 @@ pub fn runtime(minutes: i64) -> Option<String> {
     let (h, m) = match crate::i18n::lang() {
         "nl" => ("u", "min"),
         "fr" => ("h", "min"),
-        "de" => ("Std.", "Min."),
+        "de" => (" Std.", " Min."),
         _ => ("h", "m"),
     };
     Some(if minutes < 60 { format!("{minutes}{m}") } else { format!("{}{h} {}{m}", minutes / 60, minutes % 60) })

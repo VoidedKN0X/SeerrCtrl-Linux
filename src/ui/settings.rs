@@ -298,7 +298,7 @@ pub fn push_setup(win: &Window) -> adw::NavigationPage {
             col.append(&g);
         }
     }
-    util::page(t("Set up Seerr's webhook"), &util::scroll(&util::clamp(&col))).0
+    util::page(t("Seerr's webhook"), &util::scroll(&util::clamp(&col))).0
 }
 
 fn backup_section(win: &Window) -> gtk::Widget {

@@ -280,6 +280,7 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
     let list = gtk::ListBox::new();
     list.add_css_class("boxed-list");
     list.set_selection_mode(gtk::SelectionMode::None);
+    list.set_valign(gtk::Align::Start);
     util::margins(&list, 0, 16, 120);
     let scroll = util::scroll(&util::clamp(&list));
     col.append(&scroll);
@@ -622,6 +623,8 @@ fn stack_chips(stack: &adw::ViewStack) -> Vec<gtk::Widget> {
 pub fn user_settings(win: &Window, id: i64) -> adw::NavigationPage {
     let me = id == session::user_id();
     let stack = adw::ViewStack::new();
+    // (Only as wide as the tab that shows needs.)
+    stack.set_hhomogeneous(false);
     stack.add_titled(&general(win, id), Some("general"), t("General"));
     stack.add_titled(&password(id, me), Some("password"), t("Password"));
     stack.add_titled(&notifications(id), Some("notifications"), t("Notifications"));
@@ -868,6 +871,7 @@ fn notifications(id: i64) -> gtk::Widget {
                 let path = format!("notificationTypes.{key}");
                 for (bit, l) in offered {
                     let cb = gtk::CheckButton::with_label(l);
+                    util::wrap_check(&cb);
                     cb.set_active(form.get(&path).as_i64().unwrap_or(0) & bit != 0);
                     let (form, path) = (form.clone(), path.clone());
                     cb.connect_toggled(move |cb| {

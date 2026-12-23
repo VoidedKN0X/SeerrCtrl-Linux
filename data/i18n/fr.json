@@ -1001,5 +1001,6 @@
 "This can't be undone. Your phone may ask for its password first.": "Cette action est irréversible. Votre téléphone demandera peut-être d'abord son mot de passe.",
 "Delete and reset": "Supprimer et réinitialiser",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez.",
-"SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires.": "SeerrCtrl a été réinitialisé, mais n'a pas pu se déconnecter du serveur. L'ancienne connexion y reste peut-être valable jusqu'à son expiration."
+"SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires.": "SeerrCtrl a été réinitialisé, mais n'a pas pu se déconnecter du serveur. L'ancienne connexion y reste peut-être valable jusqu'à son expiration.",
+"Seerr's webhook": "Webhook de Seerr"
 }
