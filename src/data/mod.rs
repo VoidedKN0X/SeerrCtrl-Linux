@@ -6,4 +6,5 @@ pub mod keyring;
 pub mod links;
 pub mod lock;
 pub mod prefs;
+pub mod reset;
 pub mod session;

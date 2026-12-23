@@ -1,4 +1,5 @@
 {
+"TELEMETRY-FREE · LINUX · ARM64": "OHNE TELEMETRIE · LINUX · ARM64",
  "Can't read the keyring. Unlock it and try again.": "Der Schlüsselbund kann nicht gelesen werden. Entsperre ihn und versuche es erneut.",
  "Discord": "Discord",
  "Emby": "Emby",
@@ -32,5 +33,12 @@
  "Run in the background": "Im Hintergrund ausführen",
  "Keeps SeerrCtrl running after you close it, and starts it when you log in. Off: no notifications while it's closed.": "Lässt SeerrCtrl nach dem Schließen weiterlaufen und startet es bei der Anmeldung. Aus: keine Benachrichtigungen, solange es geschlossen ist.",
  "Enter your ntfy server first (your own, or a public one such as https://ntfy.sh)": "Gib zuerst deinen ntfy-Server ein (deinen eigenen oder einen öffentlichen wie https://ntfy.sh)",
- "Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Unverschlüsseltes HTTP ist nur für Adressen in deinem eigenen Netzwerk oder VPN erlaubt. Verwende https:// für diesen Server."
+ "Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Unverschlüsseltes HTTP ist nur für Adressen in deinem eigenen Netzwerk oder VPN erlaubt. Verwende https:// für diesen Server.",
+"Continue": "Weiter",
+"Delete and reset?": "Löschen und zurücksetzen?",
+"This can't be undone. Your phone may ask for its password first.": "Das lässt sich nicht rückgängig machen. Dein Smartphone fragt vielleicht zuerst nach seinem Passwort.",
+"Delete and reset": "Zurücksetzen",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal.",
+"Something went wrong": "Etwas ist schiefgelaufen",
+"SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires.": "SeerrCtrl wurde zurückgesetzt, konnte sich aber nicht beim Server abmelden. Die alte Anmeldung gilt dort vielleicht noch, bis sie abläuft."
 }

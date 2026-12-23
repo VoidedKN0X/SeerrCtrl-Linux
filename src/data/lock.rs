@@ -462,6 +462,10 @@ pub async fn fingerprint_available() -> bool {
 /// its password prompt). Some(true) confirmed, Some(false) refused or cancelled, None when the
 /// phone has no polkit to ask with.
 pub async fn confirm_owner() -> Option<bool> {
+    // Test builds: CTRL_TEST_PHONE_PASSWORD=ok|no answers instead of the prompt.
+    if let Ok(v) = crate::hook!("CTRL_TEST_PHONE_PASSWORD") {
+        return Some(v == "ok");
+    }
     use gtk::gio;
     use gtk::glib::Variant;
     use gtk::prelude::ToVariant;

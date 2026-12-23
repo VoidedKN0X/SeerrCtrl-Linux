@@ -120,7 +120,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     foot.add_css_class("dim-label");
     foot.add_css_class("mono");
     col.append(&foot);
-    let brand = gtk::Label::new(Some("TELEMETRY-FREE · LINUX · ARM64"));
+    let brand = gtk::Label::new(Some(t("TELEMETRY-FREE · LINUX · ARM64")));
     brand.add_css_class("ctrl-label");
     col.append(&brand);
     util::page(t("You"), &util::scroll(&util::clamp(&col))).0

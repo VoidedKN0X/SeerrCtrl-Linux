@@ -134,6 +134,7 @@ fn hide_layer(win: &Window) {
 
 /// The vault is open (PIN or fingerprint): read a sealed sign-in again and show the app.
 fn unlocked(win: &Window) {
+    crate::data::reset::cancel();
     LOCKED.with(|l| l.set(false));
     hide_layer(win);
     let w = win.clone();
@@ -175,6 +176,8 @@ impl Pad {
         root.set_valign(gtk::Align::Center);
         root.set_halign(gtk::Align::Center);
         root.set_margin_top(24);
+        root.set_margin_start(20);
+        root.set_margin_end(20);
         root.set_margin_bottom(24);
         let brand = gtk::Label::new(Some("VKNXWORKS · CTRL"));
         brand.add_css_class("lock-brand");
@@ -366,6 +369,9 @@ fn lock_screen(win: &Window) -> gtk::Widget {
     let pin_due = lock::bio_enabled() && lock::pin_required();
     let normal: Rc<dyn Fn() -> String> = Rc::new(move || if pin_due { t("Enter your PIN. It's needed after a restart and every 72 hours.").to_string() } else { t("Enter your PIN").to_string() });
     pad.say(&normal(), false);
+    if crate::data::reset::failed() {
+        pad.say(t("Not everything could be deleted, so the app lock stays on. Try again."), true);
+    }
     let submit: Rc<dyn Fn(&str)> = {
         let (p, w, normal) = (Rc::downgrade(&pad), win.clone(), normal.clone());
         Rc::new(move |pin: &str| {
@@ -447,7 +453,9 @@ fn lock_screen(win: &Window) -> gtk::Widget {
     let p = Rc::downgrade(&pad);
     forgot.connect_clicked(move |_| {
         let (w, p) = (w.clone(), p.clone());
-        util::confirm(t("Forgot your PIN?"), Some(t("The PIN can't be recovered, because it encrypts your sign-in. SeerrCtrl will log out, delete what it keeps on this phone and turn the app lock off. Your Seerr server and requests aren't touched. If your phone has a screen lock, you'll confirm with it first.")), t("Log out and reset"), true, move || {
+        util::confirm(t("Forgot your PIN?"), Some(t("The PIN can't be recovered, because it encrypts your sign-in. SeerrCtrl will log out, delete what it keeps on this phone and turn the app lock off. Your Seerr server and requests aren't touched. If your phone has a screen lock, you'll confirm with it first.")), t("Continue"), true, move || {
+            let (w, p) = (w.clone(), p.clone());
+            util::confirm(t("Delete and reset?"), Some(t("This can't be undone. Your phone may ask for its password first.")), t("Delete and reset"), true, move || {
             let (w, p) = (w.clone(), p.clone());
             rt::spawn_local(async move {
                 // Only the phone's owner may reset it: confirm with the phone's password first.
@@ -459,6 +467,7 @@ fn lock_screen(win: &Window) -> gtk::Widget {
                     }
                     _ => reset(&w),
                 }
+            });
             });
         });
     });
@@ -474,15 +483,12 @@ fn lock_screen(win: &Window) -> gtk::Widget {
     wrapper
 }
 
-/// "Forgot PIN?" confirmed: the lock goes off and SeerrCtrl logs out.
+/// "Forgot PIN?" confirmed: everything is deleted at the next start, which is now (reset.rs).
 fn reset(win: &Window) {
     let w = win.clone();
     rt::spawn_local(async move {
-        rt::run(lock::disable()).await;
-        LOCKED.with(|l| l.set(false));
-        hide_layer(&w);
-        w.set_ever_unlocked();
-        w.log_out();
+        crate::data::reset::start().await;
+        w.toast(t("Something went wrong"));
     });
 }
 

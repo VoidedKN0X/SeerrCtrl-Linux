@@ -1,4 +1,5 @@
 {
+"TELEMETRY-FREE · LINUX · ARM64": "ZONDER TELEMETRIE · LINUX · ARM64",
 "1 hour": "1 uur",
 "1. Open the Webhook agent": "1. Open de Webhook-agent",
 "15 min": "15 min",
@@ -995,5 +996,10 @@
 "Tamil": "Tamil",
 "Telugu": "Telugu",
 "Malayalam": "Malayalam",
-"Persian": "Perzisch"
+"Persian": "Perzisch",
+"Delete and reset?": "Wissen en resetten?",
+"This can't be undone. Your phone may ask for its password first.": "Dit kan niet ongedaan gemaakt worden. Je telefoon vraagt misschien eerst om zijn wachtwoord.",
+"Delete and reset": "Wissen en resetten",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
+"SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires.": "SeerrCtrl is gereset, maar kon niet uitloggen bij de server. De oude aanmelding werkt daar misschien nog tot ze verloopt."
 }
