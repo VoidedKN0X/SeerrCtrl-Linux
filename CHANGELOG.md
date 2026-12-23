@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-23)
+
+With large text, your account settings fit the screen again, long notification names included. In lists of films and series, the availability dot is on the poster instead of beside it.
+
 ## v1.0.14 (2026-12-23)
 
 "Forgot PIN?" now asks twice, logs out and deletes the sign-in, the saved pages and pictures first, and takes the lock off last. If the app is stopped halfway, the reset is finished at the next start, before anything is shown.

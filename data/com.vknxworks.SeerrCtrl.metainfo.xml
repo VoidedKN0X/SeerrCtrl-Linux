@@ -60,6 +60,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.15" date="2026-12-23">
+      <description>
+        <p>With large text, your account settings fit the screen again, long notification names included. In lists of films and series, the availability dot is on the poster instead of beside it.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SeerrCtrl-Linux/releases/tag/v1.0.15</url>
+    </release>
     <release version="1.0.14" date="2026-12-23">
       <description>
         <p>"Forgot PIN?" now asks twice, logs out and deletes the sign-in, the saved pages and pictures first, and takes the lock off last. If the app is stopped halfway, the reset is finished at the next start, before anything is shown.</p>
