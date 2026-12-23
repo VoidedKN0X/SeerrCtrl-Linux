@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.16 (2026-12-23)
+
+The app lock's settings now say correctly that your phone checks the fingerprint.
+
 ## v1.0.15 (2026-12-23)
 
 With large text, your account settings fit the screen again, long notification names included. In lists of films and series, the availability dot is on the poster instead of beside it.

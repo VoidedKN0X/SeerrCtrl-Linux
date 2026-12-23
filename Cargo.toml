@@ -1,6 +1,6 @@
 [package]
 name = "seerrctrl"
-version = "1.0.15"
+version = "1.0.16"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "SeerrCtrl for Linux phones: request movies and shows on your Seerr server (GTK4/libadwaita)"
