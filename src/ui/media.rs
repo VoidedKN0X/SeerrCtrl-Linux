@@ -120,6 +120,7 @@ fn render(win: &Window, kind: &str, id: i64, l: Loaded, reload: Rc<dyn Fn(bool)>
     }
     hcol.append(&util::label(&facts.join(" · "), &["caption", "dim-label", "mono"]));
     head.append(&hcol);
+    head.add_css_class("on-backdrop");
     top.add_overlay(&head);
     top.set_measure_overlay(&head, true);
     col.append(&top);
@@ -289,7 +290,7 @@ fn render(win: &Window, kind: &str, id: i64, l: Loaded, reload: Rc<dyn Fn(bool)>
     }
     let scroll = util::scroll(&util::clamp(&col));
     let r = reload.clone();
-    util::on_pull(&scroll, move || r(true));
+    crate::ui::pull::on_pull(&scroll, move || r(true));
     scroll.upcast()
 }
 

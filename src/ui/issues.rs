@@ -163,7 +163,7 @@ pub fn view(win: &Window) -> gtk::Widget {
     let lm = load_more.clone();
     util::on_near_end(&scroll, move || lm());
     let r = reset.clone();
-    util::on_pull(&scroll, move || r());
+    crate::ui::pull::on_pull(&scroll, move || r());
     load_more();
     col.upcast()
 }

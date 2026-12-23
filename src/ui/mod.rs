@@ -11,6 +11,7 @@ pub mod lock;
 pub mod media;
 pub mod more;
 pub mod people;
+pub mod pull;
 pub mod requests;
 pub mod search;
 pub mod settings;

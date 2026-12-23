@@ -394,7 +394,7 @@ pub fn view(win: &Window) -> gtk::Widget {
         });
     }
     let (l, h) = (load.clone(), load_hero.clone());
-    util::on_pull(&scroll, move || {
+    crate::ui::pull::on_pull(&scroll, move || {
         l();
         h();
     });

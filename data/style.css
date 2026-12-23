@@ -86,19 +86,26 @@ headerbar.ctrl-backbar .ctrl-square image { -gtk-icon-size: 20px; }
 .poster-title { font-weight: 500; }
 .type-badge { margin: 6px; padding: 2px 6px; border-radius: 6px; font-family: monospace; font-size: 7.5pt; font-weight: 600; background: alpha(var(--window-bg-color), 0.78); color: var(--window-fg-color); }
 .status-corner { margin: 7px; min-width: 10px; min-height: 10px; border-radius: 999px; border: 2px solid var(--window-bg-color); }
-/* CtrlStatus: a mono status word with a round dot in its colour. */
+/* CtrlStatus: a mono status word with a round dot in its colour. The words use darker tones in light mode
+   (theme.rs, --st-…: at least 4.5:1 on every surface); the dot on a poster stays bright in both. */
 .ctrl-pill { font-family: monospace; font-size: 8.25pt; font-weight: 500; letter-spacing: 0; }
 .ctrl-dot { min-width: 8px; min-height: 8px; border-radius: 999px; background: currentColor; }
-.cal-dot { min-width: 5px; min-height: 5px; border-radius: 99px; }
-.st-available .ctrl-dot, .st-available.status-corner, .st-available.cal-dot { background: #34D399; }
-.st-available { color: #34D399; }
-.st-partial { color: #A3E635; } .st-partial .ctrl-dot, .st-partial.status-corner { background: #A3E635; }
-.st-processing { color: #60A5FA; } .st-processing .ctrl-dot, .st-processing.status-corner, .st-processing.cal-dot { background: #60A5FA; }
-.st-pending { color: var(--ctrl-warning); } .st-pending .ctrl-dot, .st-pending.status-corner { background: var(--ctrl-warning); }
-.st-declined { color: var(--destructive-color); } .st-declined .ctrl-dot, .st-declined.status-corner { background: var(--destructive-color); }
-.st-open { color: var(--accent-color); }
+.cal-dot { min-width: 5px; min-height: 5px; border-radius: 99px; background: currentColor; }
+.st-available { color: var(--st-available); } .st-available.status-corner { background: #34D399; }
+.st-partial { color: var(--st-partial); } .st-partial.status-corner { background: #A3E635; }
+.st-processing { color: var(--st-processing); } .st-processing.status-corner { background: #60A5FA; }
+.st-pending { color: var(--st-pending); } .st-pending.status-corner { background: var(--ctrl-warning); }
+.st-declined { color: var(--st-declined); } .st-declined.status-corner { background: var(--destructive-color); }
+.st-open { color: var(--st-open); }
 .st-inactive, .st-muted { color: var(--ctrl-muted); }
-.st-4k { color: #F472B6; }
+.st-4k { color: var(--st-4k); }
+/* On the detail page they lie on the picture, faded to three quarters there: a step towards the text colour. */
+.on-backdrop .st-available { color: color-mix(in srgb, var(--st-available) 50%, var(--window-fg-color)); }
+.on-backdrop .st-partial { color: color-mix(in srgb, var(--st-partial) 50%, var(--window-fg-color)); }
+.on-backdrop .st-processing { color: color-mix(in srgb, var(--st-processing) 50%, var(--window-fg-color)); }
+.on-backdrop .st-pending { color: color-mix(in srgb, var(--st-pending) 50%, var(--window-fg-color)); }
+.on-backdrop .st-declined { color: color-mix(in srgb, var(--st-declined) 50%, var(--window-fg-color)); }
+.on-backdrop .st-4k { color: color-mix(in srgb, var(--st-4k) 50%, var(--window-fg-color)); }
 .genre-card, .collection-card { border-radius: 14px; background: var(--card-bg-color); }
 .genre-shade { background: alpha(var(--window-bg-color), 0.62); }
 .on-image { color: var(--window-fg-color); font-weight: 700; }

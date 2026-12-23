@@ -2,7 +2,13 @@
 Type=Application
 Name=SeerrCtrl
 GenericName=Media requests
+GenericName[nl]=Films en series aanvragen
+GenericName[fr]=Demandes de films et séries
+GenericName[de]=Film- und Serienanfragen
 Comment=Request movies and shows on your Seerr server
+Comment[nl]=Vraag films en series aan op je Seerr-server
+Comment[fr]=Demandez des films et des séries sur votre serveur Seerr
+Comment[de]=Frage Filme und Serien auf deinem Seerr-Server an
 Exec=seerrctrl %u
 Icon=com.vknxworks.SeerrCtrl
 Terminal=false
@@ -15,12 +21,21 @@ Actions=Requests;Search;Upcoming;
 
 [Desktop Action Requests]
 Name=Requests
+Name[nl]=Aanvragen
+Name[fr]=Demandes
+Name[de]=Anfragen
 Exec=seerrctrl seerrctrl://requests
 
 [Desktop Action Search]
 Name=Search
+Name[nl]=Zoeken
+Name[fr]=Rechercher
+Name[de]=Suchen
 Exec=seerrctrl seerrctrl://search
 
 [Desktop Action Upcoming]
 Name=Upcoming
+Name[nl]=Binnenkort
+Name[fr]=À venir
+Name[de]=Demnächst
 Exec=seerrctrl seerrctrl://calendar
