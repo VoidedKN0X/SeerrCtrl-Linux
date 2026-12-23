@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-24)
+
+Status words such as Available, Pending and Declined are now easy to read in light mode. Pull down to refresh also works on a list that is shorter than the screen, such as a few open issues.
+
 ## v1.0.16 (2026-12-23)
 
 The app lock's settings now say correctly that your phone checks the fingerprint.
