@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-23)
+
+"Forgot PIN?" now asks twice, logs out and deletes the sign-in, the saved pages and pictures first, and takes the lock off last. If the app is stopped halfway, the reset is finished at the next start, before anything is shown.
+
 ## v1.0.13 (2026-12-22)
 
 "just now" on requests and a title's original language are now in Dutch, French and German too.
