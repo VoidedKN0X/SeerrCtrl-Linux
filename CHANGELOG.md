@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-24)
+
+When the phone's keyring doesn't answer at the start, SeerrCtrl says your sign-in can't be read right now and that you're not signed out, and goes on by itself as soon as the keyring answers. A PIN that couldn't be checked isn't called wrong and doesn't count as a wrong try, and the app says so when the key behind the PIN is gone. A wait after wrong PINs goes on while the app is closed and doesn't begin again once it is over. Settings stays open after App lock is switched on or off, instead of dropping you on the home page.
+
 ## v1.0.17 (2026-12-24)
 
 Status words such as Available, Pending and Declined are now easy to read in light mode. Pull down to refresh also works on a list that is shorter than the screen, such as a few open issues.
