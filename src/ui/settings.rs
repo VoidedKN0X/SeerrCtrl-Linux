@@ -23,7 +23,9 @@ fn rebuild(win: &Window) {
     // The page is drawn again with the new state (after the lock or push changed).
     let w = win.clone();
     glib::idle_add_local_once(move || {
-        if w.nav().visible_page().and_then(|p| p.tag()).as_deref() == Some("appsettings") {
+        if let Some(old) = w.nav().visible_page().filter(|p| p.tag().as_deref() == Some("appsettings")) {
+            // Still there while it slides away, and a second page with the same tag is refused.
+            old.set_tag(None);
             w.pop();
             w.nav().push(&page(&w));
         }
