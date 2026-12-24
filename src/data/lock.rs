@@ -142,7 +142,7 @@ fn mark_of(f: &File) -> super::guard::Mark {
 
 /// Writes the keyring's copy of the lock state (that a lock is set, the wrong-PIN count and wait).
 async fn save_mark(f: &File) {
-    if keyring::set("lock-mark", "App lock state", &serde_json::to_vec(&mark_of(f)).unwrap_or_default()).await {
+    if keyring::set("lock-mark", "App lock state", &super::guard::mark_bytes(&mark_of(f))).await {
         MARKED.store(true, std::sync::atomic::Ordering::SeqCst);
     }
 }
@@ -163,7 +163,7 @@ pub async fn reconcile() -> bool {
     let has_pin = !f.pin_wrapped.is_empty();
     match keyring::read("lock-mark").await {
         Ok(Some(b)) => {
-            let Ok(m) = serde_json::from_slice::<super::guard::Mark>(&b) else { return false };
+            let Some((m, again)) = super::guard::mark_from(&b) else { return false };
             if !m.on {
                 return false;
             }
@@ -177,6 +177,9 @@ pub async fn reconcile() -> bool {
                 }
                 f.failed = failed;
                 write(&f);
+            }
+            if again {
+                save_mark(&f).await;
             }
             back_on
         }
