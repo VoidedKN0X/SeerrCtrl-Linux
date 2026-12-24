@@ -75,43 +75,146 @@ pub fn seal_wanted() -> bool {
     lock::enabled() && !prefs::load().notify_enabled
 }
 
-/// Reads the saved state at start. Returns the cookie when it can be read now.
-pub async fn load() -> String {
-    let raw = keyring::get("session").await.and_then(|b| String::from_utf8(b).ok()).unwrap_or_default();
+/// The keyring hasn't said (yet) whether there's a saved sign-in: never shown as signed out.
+static SILENT: AtomicBool = AtomicBool::new(false);
+static AGAIN: tokio::sync::Notify = tokio::sync::Notify::const_new();
+/// One read or change of the saved sign-in at a time.
+static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+pub fn silent() -> bool {
+    SILENT.load(Ordering::SeqCst)
+}
+
+/// "Try again", or SeerrCtrl came back in front.
+pub fn try_now() {
+    if silent() {
+        super::guard::ask_again();
+        AGAIN.notify_one();
+    }
+}
+
+/// The pause before the keyring is asked again; [try_now] ends it.
+pub async fn pause(secs: u64) {
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(secs), AGAIN.notified()).await;
+}
+
+/// Exists while the keyring still has a sign-in that was logged out (it didn't answer then). That one
+/// is never used again.
+fn stale() -> std::path::PathBuf {
+    prefs::config_dir().join("sign-in-stale")
+}
+
+/// What the keyring has ("" when it has none). Err: it didn't answer.
+async fn stored() -> Result<String, ()> {
+    Ok(keyring::read("session").await?.and_then(|b| String::from_utf8(b).ok()).unwrap_or_default())
+}
+
+/// Reads the saved state at start, and again after unlocking. False: the keyring didn't answer, so
+/// whether you're signed in isn't known ([silent]); what the client has stays.
+pub async fn load() -> bool {
+    let _one = ONE.lock().await;
     let s = server();
+    let raw = if stale().exists() {
+        if keyring::delete("session").await {
+            let _ = std::fs::remove_file(stale());
+        }
+        String::new()
+    } else {
+        match stored().await {
+            Ok(raw) => raw,
+            Err(()) => {
+                SILENT.store(!s.base_url.is_empty(), Ordering::SeqCst);
+                CONFIGURED.store(!s.base_url.is_empty(), Ordering::SeqCst);
+                return s.base_url.is_empty();
+            }
+        }
+    };
+    SILENT.store(false, Ordering::SeqCst);
     CONFIGURED.store(!s.base_url.is_empty() && !raw.is_empty(), Ordering::SeqCst);
     SEALED.store(lock::is_sealed(&raw), Ordering::SeqCst);
     let cookie = if lock::is_sealed(&raw) { lock::open(&raw).unwrap_or_default() } else { raw };
     api::api().reload(&s.base_url, &cookie, &s.pinned_cert, s.http_ack);
-    cookie
+    true
 }
 
-/// Saves a (new) session cookie: sealed when wanted, and never unprotected while locked.
+/// Writes [v], sealed or not. False: not saved; what was there stays.
+async fn store(v: &str, seal: bool) -> bool {
+    let stored = if seal {
+        let Some(s) = lock::seal(v) else { return false };
+        s
+    } else {
+        v.to_string()
+    };
+    let ok = keyring::set("session", "SeerrCtrl sign-in", stored.as_bytes()).await;
+    if ok {
+        SEALED.store(seal, Ordering::SeqCst);
+        let _ = std::fs::remove_file(stale());
+    }
+    ok
+}
+
+/// Saves a (new) session cookie: sealed when wanted, and never unprotected while locked. When the
+/// keyring doesn't take it, again a few times, as long as it's still the cookie in use.
 pub async fn save_cookie(v: String) {
     if v.is_empty() {
-        keyring::delete("session").await;
-        SEALED.store(false, Ordering::SeqCst);
         return;
     }
-    let stored = if seal_wanted() {
-        match lock::seal(&v) {
-            Some(s) => s,
-            None => return,
+    async fn once(v: &str) -> bool {
+        let _one = ONE.lock().await;
+        api::api().cookie() != v || store(v, seal_wanted()).await
+    }
+    if !once(&v).await {
+        tokio::spawn(async move {
+            for wait in [5, 30, 120, 600] {
+                tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
+                if once(&v).await {
+                    break;
+                }
+            }
+        });
+    }
+}
+
+/// Seals or unseals the saved cookie. False: the keyring didn't answer, or it can't be opened now.
+async fn rewrite(seal: bool) -> bool {
+    if stale().exists() {
+        return true;
+    }
+    let Ok(raw) = stored().await else { return false };
+    if raw.is_empty() || lock::is_sealed(&raw) == seal {
+        return true;
+    }
+    let plain = if lock::is_sealed(&raw) {
+        match lock::open(&raw) {
+            Some(p) => p,
+            // Sealed by a lock that is gone: nothing opens it any more.
+            None => return lock::is_open(),
         }
     } else {
-        v
+        raw
     };
-    SEALED.store(lock::is_sealed(&stored), Ordering::SeqCst);
-    keyring::set("session", "SeerrCtrl sign-in", stored.as_bytes()).await;
+    store(&plain, seal).await && stored().await.is_ok_and(|r| lock::is_sealed(&r) == seal && !r.is_empty())
 }
 
 /// Seals or unseals the saved cookie to match [seal_wanted] (needs the app unlocked if sealed now).
-pub async fn reseal() {
-    let raw = keyring::get("session").await.and_then(|b| String::from_utf8(b).ok()).unwrap_or_default();
-    let plain = if lock::is_sealed(&raw) { lock::open(&raw).unwrap_or_default() } else { raw };
-    if !plain.is_empty() {
-        save_cookie(plain).await;
+/// False: not now; the next unlock does it.
+pub async fn reseal() -> bool {
+    let _one = ONE.lock().await;
+    rewrite(seal_wanted()).await
+}
+
+/// Turning the app lock off (while unlocked): the sign-in goes back to keyring-only protection, then
+/// the lock's key goes. False: the keyring didn't answer and the lock is still on.
+pub async fn disable_lock() -> bool {
+    let _one = ONE.lock().await;
+    if !rewrite(false).await {
+        return false;
     }
+    if !lock::disable().await {
+        let _ = rewrite(seal_wanted()).await;
+        return false;
+    }
+    true
 }
 
 /// Saves the server the setup screen just signed in to.
@@ -124,8 +227,12 @@ pub async fn commit_candidate() {
     s.http_ack = http_ok;
     save_server(&s);
     api::api().commit_candidate();
-    save_cookie(cookie).await;
+    // Until the new one is saved, what the keyring has is an earlier sign-in.
+    let _ = super::guard::write_private(&stale(), b"1");
+    SILENT.store(false, Ordering::SeqCst);
     CONFIGURED.store(true, Ordering::SeqCst);
+    super::guard::ask_again();
+    save_cookie(cookie).await;
 }
 
 /// Trusts `fingerprint` for the saved server from now on.
@@ -146,7 +253,13 @@ pub fn acknowledge_http() {
 
 /// Forgets the session here (the server is kept, for signing in again).
 pub async fn clear_session() {
-    keyring::delete("session").await;
+    let _one = ONE.lock().await;
+    // Noted first: one the keyring doesn't let go of now is never used again.
+    let _ = super::guard::write_private(&stale(), b"1");
+    if keyring::delete("session").await {
+        let _ = std::fs::remove_file(stale());
+    }
+    SILENT.store(false, Ordering::SeqCst);
     CONFIGURED.store(false, Ordering::SeqCst);
     SEALED.store(false, Ordering::SeqCst);
     set_me(None);

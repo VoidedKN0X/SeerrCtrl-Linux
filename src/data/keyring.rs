@@ -1,36 +1,38 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Secrets in the phone's keyring (Secret Service, gnome-keyring): the Linux counterpart of the
-//! Android Keystore. Every item is tagged with the app id and a kind.
+//! Android Keystore. Every item is tagged with the app id and a kind. All of it goes through
+//! guard::keyring, and "it has none" (Ok(None)) is never mixed up with "it didn't answer" (Err).
 
-use std::collections::HashMap;
+use super::guard::Secret;
 
-use tokio::sync::OnceCell;
-
-static KR: OnceCell<oo7::Keyring> = OnceCell::const_new();
-
-/// The keyring, unlocked; None when it can't be opened within 15 s (no Secret Service, an unlock prompt
-/// nobody answers), so nothing waits on it for ever. Tried again next time.
-async fn keyring() -> Option<&'static oo7::Keyring> {
-    KR.get_or_try_init(|| async {
-        tokio::time::timeout(std::time::Duration::from_secs(15), async {
-            let k = oo7::Keyring::new().await.map_err(|e| tracing::warn!("keyring unavailable: {e}"))?;
-            let _ = k.unlock().await;
-            Ok::<_, ()>(k)
-        })
-        .await
-        .map_err(|_| tracing::warn!("the keyring didn't answer within 15 s"))?
-    })
-    .await
-    .ok()
+#[cfg(not(test))]
+async fn ask(kind: &str, what: Secret) -> Result<Option<Vec<u8>>, ()> {
+    if crate::test_mode() && !test_store::real() {
+        return test_store::ask(kind, what);
+    }
+    super::guard::keyring(crate::app_id(), kind, what).await.inspect_err(|_| tracing::warn!("the keyring didn't answer"))
 }
 
-fn attrs(kind: &str) -> HashMap<&str, &str> {
-    HashMap::from([("application", "com.vknxworks.SeerrCtrl"), ("kind", kind)])
-}
-
-/// Test mode (SEERRCTRL_TEST=1): the items live in a JSON file in the (temporary) data folder instead.
+/// Test mode (SEERRCTRL_TEST=1): the items live in a JSON file in the (temporary) data folder instead,
+/// unless SEERRCTRL_TEST_KEYRING=1.
+#[cfg(not(test))]
 mod test_store {
+    use super::Secret;
     use std::collections::HashMap;
+
+    pub fn real() -> bool {
+        crate::hook!("SEERRCTRL_TEST_KEYRING").is_ok()
+    }
+
+    pub fn ask(kind: &str, what: Secret) -> Result<Option<Vec<u8>>, ()> {
+        let done = match what {
+            Secret::Get => return Ok(get(kind)),
+            Secret::PutNew { .. } if get(kind).is_some() => true,
+            Secret::Put { value, .. } | Secret::PutNew { value, .. } => set(kind, Some(&value)),
+            Secret::Delete => set(kind, None),
+        };
+        if done { Ok(None) } else { Err(()) }
+    }
 
     fn path() -> std::path::PathBuf {
         crate::data::prefs::data_dir().join("test-keyring.json")
@@ -55,41 +57,67 @@ mod test_store {
     }
 }
 
-pub async fn get(kind: &str) -> Option<Vec<u8>> {
-    if crate::test_mode() {
-        return test_store::get(kind);
-    }
-    let kr = keyring().await?;
-    let items = kr.search_items(&attrs(kind)).await.ok()?;
-    let s = items.first()?.secret().await.ok()?;
-    Some(s.to_vec())
-}
+/// Unit tests never touch the real keyring.
+#[cfg(test)]
+use fake::ask;
 
-/// Like [get], but tells "the keyring has none" (Ok(None)) apart from "it can't be read" (Err).
+/// Ok(None): the keyring answered and has none. Err: it didn't answer (nothing may be concluded).
 pub async fn read(kind: &str) -> Result<Option<Vec<u8>>, ()> {
-    if crate::test_mode() {
-        return Ok(test_store::get(kind));
-    }
-    let kr = keyring().await.ok_or(())?;
-    let items = kr.search_items(&attrs(kind)).await.map_err(|_| ())?;
-    let Some(item) = items.first() else { return Ok(None) };
-    item.secret().await.map(|s| Some(s.to_vec())).map_err(|_| ())
+    ask(kind, Secret::Get).await
 }
 
+/// False: not saved.
 pub async fn set(kind: &str, label: &str, value: &[u8]) -> bool {
-    if crate::test_mode() {
-        return test_store::set(kind, Some(value));
-    }
-    let Some(kr) = keyring().await else { return false };
-    kr.create_item(label, &attrs(kind), value.to_vec(), true).await.is_ok()
+    ask(kind, Secret::Put { label: label.to_string(), value: value.to_vec() }).await.is_ok()
 }
 
-pub async fn delete(kind: &str) {
-    if crate::test_mode() {
-        test_store::set(kind, None);
-        return;
+/// The first one of its kind: never put in the place of one that is there.
+pub async fn set_new(kind: &str, label: &str, value: &[u8]) -> bool {
+    ask(kind, Secret::PutNew { label: label.to_string(), value: value.to_vec() }).await.is_ok()
+}
+
+/// False: it may still be there.
+pub async fn delete(kind: &str) -> bool {
+    ask(kind, Secret::Delete).await.is_ok()
+}
+
+#[cfg(test)]
+pub mod fake {
+    use super::Secret;
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+
+    #[derive(Default)]
+    pub struct Fake {
+        pub items: HashMap<String, Vec<u8>>,
+        /// It doesn't answer.
+        pub silent: bool,
+        /// It reads, but takes no changes.
+        pub read_only: bool,
+        pub writes: u32,
     }
-    if let Some(kr) = keyring().await {
-        let _ = kr.delete(&attrs(kind)).await;
+
+    pub static FAKE: Mutex<Option<Fake>> = Mutex::new(None);
+
+    pub fn with<T>(f: impl FnOnce(&mut Fake) -> T) -> T {
+        f(FAKE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+    }
+
+    pub async fn ask(kind: &str, what: Secret) -> Result<Option<Vec<u8>>, ()> {
+        with(|k| {
+            if k.silent || (k.read_only && !matches!(what, Secret::Get)) {
+                return Err(());
+            }
+            if !matches!(what, Secret::Get) {
+                k.writes += 1;
+            }
+            match what {
+                Secret::Get => return Ok(k.items.get(kind).cloned()),
+                Secret::Put { value, .. } => drop(k.items.insert(kind.into(), value)),
+                Secret::PutNew { value, .. } => drop(k.items.entry(kind.into()).or_insert(value)),
+                Secret::Delete => drop(k.items.remove(kind)),
+            }
+            Ok(None)
+        })
     }
 }

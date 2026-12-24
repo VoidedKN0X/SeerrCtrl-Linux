@@ -72,6 +72,17 @@ struct Setup {
     job: RefCell<Option<glib::JoinHandle<()>>>,
 }
 
+/// The keyring doesn't answer: never the sign-in page, as nobody is signed out.
+pub fn waiting() -> adw::NavigationPage {
+    let p = adw::StatusPage::builder().icon_name("system-lock-screen-symbolic").title(t("Your sign-in can't be read now")).description(t("This phone's keyring isn't answering, and it keeps your sign-in. You're not signed out: SeerrCtrl goes on by itself when the keyring answers.")).vexpand(true).build();
+    let b = gtk::Button::builder().label(t("Try again")).halign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
+    b.connect_clicked(|_| session::try_now());
+    p.set_child(Some(&b));
+    let (page, h) = util::page("SeerrCtrl", &p);
+    h.set_show_title(false);
+    page
+}
+
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = gtk::Stack::new();
     stack.set_transition_type(gtk::StackTransitionType::SlideLeftRight);

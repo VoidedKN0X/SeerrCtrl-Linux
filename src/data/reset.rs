@@ -88,7 +88,10 @@ pub fn finish() {
         return;
     }
     test_kill("erased");
-    crate::rt::rt().block_on(lock::disable());
+    if !crate::rt::rt().block_on(lock::disable()) {
+        FAILED.store(true, Ordering::SeqCst);
+        return;
+    }
     crate::notify::drop_push();
     NOTICE.store(said != LOGGED_OUT, Ordering::SeqCst);
     test_kill("unlocked");

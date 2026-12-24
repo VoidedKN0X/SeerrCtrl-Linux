@@ -140,13 +140,14 @@ fn unlocked(win: &Window) {
     let w = win.clone();
     rt::spawn_local(async move {
         let sealed = session::cookie_sealed();
-        rt::run(async move {
-            session::reseal().await;
-            if sealed {
-                session::load().await;
-            }
+        rt::run(async {
+            // (Not now: the next unlock does it.)
+            let _ = session::reseal().await;
         })
         .await;
+        if sealed {
+            w.load_session().await;
+        }
         if !w.is_signed_in() {
             w.after_unlock();
         } else {
@@ -392,6 +393,10 @@ fn lock_screen(win: &Window) -> gtk::Widget {
                         pad.clear();
                         pad.say(t("Can't read the keyring. Unlock it and try again."), true);
                     }
+                    lock::PinResult::KeyGone => {
+                        pad.clear();
+                        pad.say(t("What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over."), true);
+                    }
                     _ => {
                         pad.clear();
                         pad.say(t("Wrong PIN"), true);
@@ -543,19 +548,12 @@ pub fn request(win: &Window, req: PinRequest, done: impl Fn(bool) + 'static) {
                             if !lock::set_up(&pin).await {
                                 return false;
                             }
-                            session::reseal().await;
+                            let _ = session::reseal().await;
                             true
                         }
                         PinRequest::Change => lock::change_pin(&pin).await,
                         PinRequest::Disable => {
-                            // The sign-in goes back to keyring-only protection.
-                            let raw = crate::data::keyring::get("session").await.and_then(|b| String::from_utf8(b).ok()).unwrap_or_default();
-                            let plain = if lock::is_sealed(&raw) { lock::open(&raw).unwrap_or_default() } else { raw };
-                            lock::disable().await;
-                            if !plain.is_empty() {
-                                session::save_cookie(plain).await;
-                            }
-                            true
+                            session::disable_lock().await
                         }
                     }
                 })
@@ -563,7 +561,7 @@ pub fn request(win: &Window, req: PinRequest, done: impl Fn(bool) + 'static) {
                 pad.busy.set(false);
                 if !ok {
                     pad.clear();
-                    pad.say(t("Couldn't save the PIN. Try again."), true);
+                    pad.say(if req == PinRequest::Disable { t("This phone's keyring didn't answer, so the lock is still on. Try again.") } else { t("Couldn't save the PIN. Try again.") }, true);
                     return;
                 }
                 if req == PinRequest::Enable {
@@ -601,6 +599,8 @@ pub fn request(win: &Window, req: PinRequest, done: impl Fn(bool) + 'static) {
                             }
                         } else if r == lock::PinResult::Unavailable {
                             p2.say(t("Can't read the keyring. Unlock it and try again."), true);
+                        } else if r == lock::PinResult::KeyGone {
+                            p2.say(t("What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over."), true);
                         } else {
                             p2.say(t("Wrong PIN"), true);
                             let pr = prompt.clone();

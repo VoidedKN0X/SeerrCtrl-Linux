@@ -1,4 +1,8 @@
 {
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Was dieses Telefon zum Prüfen deiner PIN aufbewahrt hat, ist weg, daher kann keine PIN mehr geprüft werden. Deine PIN ist nicht falsch. Mit „PIN vergessen?“ fängst du neu an.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher ist die Sperre noch an. Versuche es erneut.",
+"Your sign-in can't be read now": "Deine Anmeldung kann gerade nicht gelesen werden",
+"This phone's keyring isn't answering, and it keeps your sign-in. You're not signed out: SeerrCtrl goes on by itself when the keyring answers.": "Der Schlüsselbund dieses Telefons antwortet nicht, und er bewahrt deine Anmeldung auf. Du bist nicht abgemeldet: SeerrCtrl macht von selbst weiter, sobald er antwortet.",
 "TELEMETRY-FREE · LINUX · ARM64": "OHNE TELEMETRIE · LINUX · ARM64",
 "1 hour": "1 Stunde",
 "1. Open the Webhook agent": "1. Webhook-Agenten öffnen",

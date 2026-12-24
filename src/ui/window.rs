@@ -75,6 +75,7 @@ impl Window {
                 if !w.is_active() {
                     crate::ui::lock::left_app();
                 } else {
+                    session::try_now();
                     crate::ui::lock::returned(&me);
                 }
             }
@@ -211,7 +212,7 @@ impl Window {
         crate::notify::on_checked(move || this.refresh_all());
         let this = self.clone();
         rt::spawn_local(async move {
-            rt::run(session::load()).await;
+            this.load_session().await;
             if session::configured() {
                 crate::notify::schedule();
                 // A first check straight away, as WorkManager does when the job is set up.
@@ -238,6 +239,24 @@ impl Window {
                 this.after_unlock();
             }
         });
+    }
+
+    /// Reads the saved sign-in; comes back when the keyring has answered. After two seconds without an
+    /// answer the window says so. Asked again after 5 seconds, then ever less often, up to once a minute.
+    pub async fn load_session(&self) {
+        let answered = Rc::new(Cell::new(false));
+        let (w, a) = (self.clone(), answered.clone());
+        glib::timeout_add_seconds_local_once(2, move || {
+            if !a.get() {
+                w.0.nav.replace(&[setup::waiting()]);
+            }
+        });
+        let mut wait = 5;
+        while !rt::run(session::load()).await {
+            rt::run(session::pause(wait)).await;
+            wait = (wait * 2).min(60);
+        }
+        answered.set(true);
     }
 
     pub fn show_sign_in(&self) {
