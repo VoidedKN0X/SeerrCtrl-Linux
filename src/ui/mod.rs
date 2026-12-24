@@ -7,6 +7,7 @@ pub mod home;
 pub mod img;
 pub mod issues;
 pub mod jsonform;
+pub mod cover;
 pub mod lock;
 pub mod media;
 pub mod more;

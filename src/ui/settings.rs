@@ -19,17 +19,36 @@ use crate::ui::lock::PinRequest;
 use crate::ui::window::Window;
 use crate::ui::{admin, util};
 
+/// The page anew, where it was scrolled to. In one go: a page that goes and one that comes at the same time
+/// left the page before it on the screen.
 fn rebuild(win: &Window) {
-    // The page is drawn again with the new state (after the lock or push changed).
     let w = win.clone();
     glib::idle_add_local_once(move || {
-        if let Some(old) = w.nav().visible_page().filter(|p| p.tag().as_deref() == Some("appsettings")) {
-            // Still there while it slides away, and a second page with the same tag is refused.
-            old.set_tag(None);
-            w.pop();
-            w.nav().push(&page(&w));
+        let mut pages: Vec<adw::NavigationPage> = w.nav().navigation_stack().iter::<adw::NavigationPage>().flatten().collect();
+        let Some(old) = pages.pop_if(|p| p.tag().as_deref() == Some("appsettings")) else { return };
+        let at = scroller(old.upcast_ref()).map(|s| s.vadjustment().value());
+        let new = page(&w);
+        pages.push(new.clone());
+        w.nav().replace(&pages);
+        crate::ui::release::removed(&old);
+        if let (Some(at), Some(s)) = (at, scroller(new.upcast_ref())) {
+            glib::timeout_add_local_once(std::time::Duration::from_millis(60), move || s.vadjustment().set_value(at));
         }
     });
+}
+
+fn scroller(w: &gtk::Widget) -> Option<gtk::ScrolledWindow> {
+    if let Some(s) = w.downcast_ref::<gtk::ScrolledWindow>() {
+        return Some(s.clone());
+    }
+    let mut c = w.first_child();
+    while let Some(x) = c {
+        if let Some(s) = scroller(&x) {
+            return Some(s);
+        }
+        c = x.next_sibling();
+    }
+    None
 }
 
 pub fn page(win: &Window) -> adw::NavigationPage {

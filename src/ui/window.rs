@@ -25,8 +25,6 @@ struct Inner {
     toasts: adw::ToastOverlay,
     /// Over everything: the easter egg's bubble.
     eggs: gtk::Overlay,
-    /// "app" (the screens) or "lock" (the lock screen over them).
-    layers: gtk::Stack,
     tabs: RefCell<Option<adw::ViewStack>>,
     /// Built once signed in and unlocked.
     signed_in: Cell<bool>,
@@ -48,12 +46,10 @@ impl Window {
         let nav = adw::NavigationView::new();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
-        let layers = gtk::Stack::new();
-        layers.add_named(&toasts, Some("app"));
         let eggs = gtk::Overlay::new();
-        eggs.set_child(Some(&layers));
-        layers.set_transition_type(gtk::StackTransitionType::Crossfade);
-        let win = adw::ApplicationWindow::builder().application(app).title("SeerrCtrl").default_width(420).default_height(860).width_request(360).height_request(294).content(&eggs).build();
+        eggs.set_child(Some(&toasts));
+        let win = adw::ApplicationWindow::builder().application(app).title("SeerrCtrl").default_width(420).default_height(860).width_request(360).height_request(294).build();
+        crate::ui::cover::install(&win, &eggs);
         crate::ui::release::watch(&win, &nav);
         // With notifications on, closing the window keeps SeerrCtrl checking in the background.
         win.connect_close_request(|w| {
@@ -90,7 +86,6 @@ impl Window {
             nav,
             toasts,
             eggs,
-            layers,
             tabs: RefCell::new(None),
             signed_in: Cell::new(false),
             ever_unlocked: Cell::new(!lock::enabled()),
@@ -110,6 +105,7 @@ impl Window {
         CURRENT.with(|c| c.borrow().clone())
     }
     pub fn present(&self) {
+        crate::ui::lock::before_showing(self);
         self.0.win.present();
     }
     pub fn widget(&self) -> &adw::ApplicationWindow {
@@ -117,9 +113,6 @@ impl Window {
     }
     pub fn nav(&self) -> &adw::NavigationView {
         &self.0.nav
-    }
-    pub fn layers(&self) -> &gtk::Stack {
-        &self.0.layers
     }
     pub fn push(&self, p: &adw::NavigationPage) {
         // A selectable label never selects itself (and shows the keyboard's selection handles) on focus.
@@ -402,7 +395,7 @@ impl Window {
     }
 
     pub fn open_route(&self, route: &str) {
-        if !self.0.signed_in.get() || self.0.layers.visible_child_name().as_deref() == Some("lock") {
+        if !self.0.signed_in.get() || crate::ui::lock::is_locked() {
             self.0.pending_route.replace(Some(route.to_string()));
             return;
         }
@@ -451,7 +444,7 @@ impl Window {
 
     /// Opens what waited for sign-in or unlocking.
     pub fn take_pending(&self) {
-        if !self.0.signed_in.get() || self.0.layers.visible_child_name().as_deref() == Some("lock") {
+        if !self.0.signed_in.get() || crate::ui::lock::is_locked() {
             return;
         }
         if let Some(r) = self.0.pending_route.take() {

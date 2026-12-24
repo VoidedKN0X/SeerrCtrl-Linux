@@ -4,6 +4,7 @@
 //! one the web UI uses. The cookie only ever goes to the person's own server, never across a
 //! redirect, and plain http is only used after the person confirmed it's unencrypted.
 
+pub mod dial;
 pub mod json;
 pub mod models;
 pub mod tls;
