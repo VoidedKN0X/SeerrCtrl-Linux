@@ -685,6 +685,8 @@ pub fn dropdown(options: &[(String, String)], selected: &str, f: impl Fn(String)
 pub fn labelled(title: &str, w: &impl IsA<gtk::Widget>) -> gtk::Box {
     let b = vbox(4);
     b.append(&label(title, &["caption-heading", "dim-label"]));
+    // The field's name for a screen reader.
+    w.upcast_ref::<gtk::Widget>().update_property(&[gtk::accessible::Property::Label(title)]);
     b.append(w);
     b
 }

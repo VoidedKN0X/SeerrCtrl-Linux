@@ -214,7 +214,14 @@ fn logo_row(win: &Window, title: &str, tv: bool) -> gtk::Widget {
             pic.set_can_shrink(true);
             pic.set_alternative_text(Some(s.name));
             crate::ui::img::load_into(&pic, session::tmdb(Some(s.logo), LOGO_SIZE));
-            bx.append(&pic);
+            // The name stands in until the logo is there, and when it can't be loaded.
+            let name = gtk::Label::builder().label(s.name).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).css_classes(["logo-name"]).build();
+            let nm = name.clone();
+            pic.connect_paintable_notify(move |p| nm.set_visible(p.paintable().is_none()));
+            name.set_visible(pic.paintable().is_none());
+            let over = gtk::Overlay::builder().child(&pic).build();
+            over.add_overlay(&name);
+            bx.append(&over);
             let (w, id, name) = (win.clone(), s.id, s.name);
             util::clickable(&bx, move || browse::open(&w, Spec { title: name.into(), path: if tv { format!("/discover/tv/network/{id}") } else { format!("/discover/movies/studio/{id}") }, params: vec![] }));
             bx.upcast()

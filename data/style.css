@@ -111,6 +111,7 @@ headerbar.ctrl-backbar .ctrl-square image { -gtk-icon-size: 20px; }
 .on-image { color: var(--window-fg-color); font-weight: 700; }
 /* Studio and network logos sit on a dark tile in both modes (they're drawn for dark backgrounds). */
 .logo-card { border-radius: 14px; background: #111215; padding: 14px; }
+.logo-name { font-weight: 600; color: #C9CDD6; }
 /* CtrlHeroCard: no box, a strong mono label row over the big number. */
 .hero-card { background: transparent; padding: 8px 0; }
 /* CtrlType.BigNumber: 64, bold, tight. */
