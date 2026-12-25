@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.20 (2026-12-25)
+
+The app lock covers open sheets, menus and questions too, and after unlocking they are still there. In Settings, server addresses stand side by side and long menu entries are shown whole.
+
 ## v1.0.19 (2026-12-24)
 
 the studio and network tiles show the name while the logo isn't there (they were blank).

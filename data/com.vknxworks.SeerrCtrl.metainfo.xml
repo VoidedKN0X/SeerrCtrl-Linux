@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.20" date="2026-12-25">
+      <description>
+        <p>The app lock covers open sheets, menus and questions too, and after unlocking they are still there. In Settings, server addresses stand side by side and long menu entries are shown whole.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SeerrCtrl-Linux/releases/tag/v1.0.20</url>
+    </release>
     <release version="1.0.19" date="2026-12-24">
       <description>
         <p>The studio and network tiles show the name while the logo isn't there (they were blank).</p>
