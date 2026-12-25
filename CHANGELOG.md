@@ -4,6 +4,14 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-25)
+
+a damaged server, settings or lock file is no longer written over: it is kept under another name and you are told once, and the app lock stays on. Logging out is noted on the phone first, so a saved sign-in can't come back at the next start; if that can't be noted, the app says you are still signed in. A new sign-in is never kept for the old server address. A change your server answers by sending it on to another page or address is no longer counted as done; the app says so. The keys of the PIN page no longer move when a message appears.
+
+**New:** haptic feedback in the same places as the Android version. It follows the phone's own feedback setting.
+
+Tested on a Fairphone 6 with a stand-in server: damaged files, logging out, the PIN page, and updating from 1.0.20 with a PIN set. Changes that are sent on, a log-out that can't be noted and saving a sign-in for a new address were only tried in automatic tests. Not tested: a real Seerr server. The haptics were checked without anyone feeling them on the phone.
+
 ## v1.0.20 (2026-12-25)
 
 The app lock covers open sheets, menus and questions too, and after unlocking they are still there. In Settings, server addresses stand side by side and long menu entries are shown whole.
