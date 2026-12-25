@@ -1006,5 +1006,17 @@
 "Delete and reset": "Supprimer et réinitialiser",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez.",
 "SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires.": "SeerrCtrl a été réinitialisé, mais n'a pas pu se déconnecter du serveur. L'ancienne connexion y reste peut-être valable jusqu'à son expiration.",
-"Seerr's webhook": "Webhook de Seerr"
+"Seerr's webhook": "Webhook de Seerr",
+"Waiting for the keyring": "En attente du trousseau",
+"It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and SeerrCtrl goes on by itself as soon as it answers.": "Impossible de savoir si le verrouillage de l'appli est activé, car son fichier n'a pas pu être lu. Le trousseau de ce téléphone le sait, et SeerrCtrl continue tout seul dès qu'il répond.",
+"Unlocked, but this couldn't be saved. Is this phone's storage full?": "Déverrouillé, mais cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"Something saved couldn't be read": "Quelque chose d'enregistré n'a pas pu être lu",
+"What couldn't be read was not deleted.": "Ce qui n'a pas pu être lu n'a pas été supprimé.",
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "Verrouillage de l'appli : ses données étaient abîmées, le verrouillage est donc désactivé. Choisissez de nouveau un code PIN.",
+"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"Couldn't log out, because nothing could be saved. Is this phone's storage full?": "Déconnexion impossible, car rien n'a pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"Your Seerr server: its address may be missing. Sign in again if SeerrCtrl asks for it.": "Votre serveur Seerr : son adresse peut manquer. Reconnectez-vous si SeerrCtrl le demande.",
+"Settings: some are back to what they were at the start. Check them, notifications too.": "Paramètres : certains sont revenus à leur valeur de départ. Vérifiez-les, y compris ceux des notifications.",
+"Notifications: what the last check saw may be gone, so a change since then may not be notified.": "Notifications : ce que la dernière vérification a vu peut être perdu ; un changement depuis peut ne pas être signalé.",
+"The server sent this change on to another address ({host}), so it wasn't carried out. Check the server address in SeerrCtrl.": "Le serveur a renvoyé cette modification vers une autre adresse ({host}), elle n'a donc pas été effectuée. Vérifiez l'adresse du serveur dans SeerrCtrl."
 }

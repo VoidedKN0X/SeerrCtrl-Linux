@@ -28,16 +28,17 @@ pub struct Server {
     pub plex_client_id: String,
 }
 
-fn path() -> std::path::PathBuf {
+pub fn path() -> std::path::PathBuf {
     prefs::config_dir().join("server.json")
 }
 
 pub fn server() -> Server {
-    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::intact::load(&path())
 }
 
-pub fn save_server(s: &Server) {
-    prefs::write_json(&path(), s);
+/// False: it couldn't be saved.
+pub fn save_server(s: &Server) -> bool {
+    prefs::write_json(&path(), s)
 }
 
 pub fn plex_client_id() -> String {
@@ -45,7 +46,7 @@ pub fn plex_client_id() -> String {
     if s.plex_client_id.is_empty() {
         let b: Vec<u8> = (0..16).map(|_| rand_byte()).collect();
         s.plex_client_id = format!("{}-{}-{}-{}-{}", hex::encode(&b[0..4]), hex::encode(&b[4..6]), hex::encode(&b[6..8]), hex::encode(&b[8..10]), hex::encode(&b[10..16]));
-        save_server(&s);
+        let _ = save_server(&s);
     }
     s.plex_client_id
 }
@@ -217,22 +218,30 @@ pub async fn disable_lock() -> bool {
     true
 }
 
-/// Saves the server the setup screen just signed in to.
-pub async fn commit_candidate() {
+/// Saves the server the setup screen just signed in to. False: it can't be saved, so nothing changed (a
+/// sign-in without its server would later go to the one from before).
+#[must_use]
+pub async fn commit_candidate() -> bool {
     let (base, pin, http_ok, cookie) = api::api().candidate();
     let mut s = server();
     s.base_url = base;
     s.pinned_cert = pin.clone();
     s.allow_insecure = !pin.is_empty();
     s.http_ack = http_ok;
-    save_server(&s);
-    api::api().commit_candidate();
     // Until the new one is saved, what the keyring has is an earlier sign-in.
-    let _ = super::guard::write_private(&stale(), b"1");
+    if super::guard::write_private(&stale(), b"1").is_err() {
+        return false;
+    }
+    if !save_server(&s) {
+        let _ = std::fs::remove_file(stale());
+        return false;
+    }
+    api::api().commit_candidate();
     SILENT.store(false, Ordering::SeqCst);
     CONFIGURED.store(true, Ordering::SeqCst);
     super::guard::ask_again();
     save_cookie(cookie).await;
+    true
 }
 
 /// Trusts `fingerprint` for the saved server from now on.
@@ -240,15 +249,25 @@ pub fn pin_saved_server(fingerprint: &str) {
     let mut s = server();
     s.pinned_cert = fingerprint.to_string();
     s.allow_insecure = true;
-    save_server(&s);
+    // (Not saved: asked again at the next start.)
+    let _ = save_server(&s);
     api::api().set_pin(fingerprint);
 }
 
 pub fn acknowledge_http() {
     let mut s = server();
     s.http_ack = true;
-    save_server(&s);
+    // (Not saved: asked again at the next start.)
+    let _ = save_server(&s);
     api::api().set_http_ok();
+}
+
+/// Logging out, first: from now on the saved sign-in is never used again, also not after a restart. False:
+/// that couldn't be written down and the keyring didn't let go of it either, so nobody is logged out.
+#[must_use]
+pub async fn let_go() -> bool {
+    let _one = ONE.lock().await;
+    super::guard::write_private(&stale(), b"1").is_ok() || keyring::delete("session").await
 }
 
 /// Forgets the session here (the server is kept, for signing in again).
@@ -355,4 +374,51 @@ pub fn avatar(raw: Option<&str>) -> Option<String> {
         return Some(api::api().abs(r));
     }
     (api::api().same_server(r) || prefs::load().external_avatars).then(|| r.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::keyring::fake::with;
+    use super::*;
+
+    fn item(kind: &str) -> String {
+        with(|k| k.items.get(kind).cloned()).map(|v| String::from_utf8(v).unwrap()).unwrap_or_default()
+    }
+
+    /// What can't be saved or read never costs or mixes up a sign-in.
+    #[tokio::test]
+    async fn what_cannot_be_saved_changes_nothing() {
+        with(|k| *k = Default::default());
+        let _ = std::fs::remove_dir_all(path());
+        let _ = std::fs::remove_file(path());
+        assert!(save_server(&Server { base_url: "https://seerr.example.org".into(), ..Default::default() }));
+        with(|k| k.items.insert("session".into(), b"cookie-1".to_vec()));
+        assert!(load().await && configured() && !cookie_sealed());
+        // The new server can't be written: the sign-in stays the old server's.
+        std::fs::remove_file(path()).unwrap();
+        std::fs::create_dir_all(path().join("in-the-way")).unwrap();
+        assert!(!commit_candidate().await);
+        assert_eq!(item("session"), "cookie-1");
+        assert!(!stale().exists());
+        std::fs::remove_dir_all(path()).unwrap();
+        assert!(crate::intact::forget(&prefs::config_dir()));
+        // Logging out while neither the disk nor the keyring takes it: nobody is logged out.
+        std::fs::create_dir_all(stale().join("in-the-way")).unwrap();
+        with(|k| k.silent = true);
+        assert!(!let_go().await);
+        std::fs::remove_dir_all(stale()).unwrap();
+        // Written down: the saved sign-in isn't used again, though the keyring still has it.
+        assert!(let_go().await);
+        clear_session().await;
+        with(|k| k.silent = false);
+        assert_eq!(item("session"), "cookie-1");
+        assert!(load().await && !configured());
+        assert_eq!(item("session"), "");
+        // A damaged file: what can still be read is used, and the file as it was is kept.
+        std::fs::write(path(), r#"{"base_url":"https://seerr.example.org","http_ack":"?"}"#).unwrap();
+        assert_eq!((server().base_url.as_str(), server().http_ack), ("https://seerr.example.org", false));
+        assert!(!crate::intact::complete(&path()));
+        std::fs::remove_file(path()).unwrap();
+        crate::intact::forget(&prefs::config_dir());
+    }
 }

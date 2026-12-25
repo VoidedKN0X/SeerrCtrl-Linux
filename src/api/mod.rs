@@ -4,6 +4,7 @@
 //! one the web UI uses. The cookie only ever goes to the person's own server, never across a
 //! redirect, and plain http is only used after the person confirmed it's unencrypted.
 
+pub mod sent_on;
 pub mod dial;
 pub mod json;
 pub mod models;
@@ -41,7 +42,8 @@ struct State {
     http_ok: bool,
     /// While setting up, the cookie stays in memory until sign-in worked.
     persist: bool,
-    client: Option<(String, reqwest::Client)>,
+    /// For what is read, and for changes ([sent_on]).
+    client: Option<(String, reqwest::Client, reqwest::Client)>,
 }
 
 pub struct Api {
@@ -105,6 +107,16 @@ fn origin(u: &str) -> Option<(String, String, u16)> {
 }
 
 impl Api {
+    #[cfg(test)]
+    fn for_test(base: &str) -> Api {
+        Api {
+            st: RwLock::new(State { base: base.into(), cookie: String::new(), pin: String::new(), http_ok: true, persist: false, client: None }),
+            session_expired: AtomicBool::new(false),
+            cert_changed: Arc::new(AtomicBool::new(false)),
+            cookie_gen: AtomicU64::new(0),
+        }
+    }
+
     pub fn base(&self) -> String {
         self.st.read().unwrap().base.clone()
     }
@@ -192,35 +204,43 @@ impl Api {
         }
     }
 
-    fn client(&self) -> Result<reqwest::Client> {
+    fn client(&self, changes: bool) -> Result<reqwest::Client> {
         {
             let s = self.st.read().unwrap();
             let key = format!("{}|{}", s.base, s.pin);
-            if let Some((k, c)) = &s.client {
+            if let Some((k, read, change)) = &s.client {
                 if *k == key {
-                    return Ok(c.clone());
+                    return Ok(if changes { change.clone() } else { read.clone() });
                 }
             }
         }
         let mut s = self.st.write().unwrap();
         let key = format!("{}|{}", s.base, s.pin);
-        let base_origin = origin(&s.base);
-        let mut b = reqwest::Client::builder()
-            .user_agent(USER_AGENT)
-            .connect_timeout(std::time::Duration::from_secs(15))
-            .timeout(std::time::Duration::from_secs(45))
-            // Requests always start at the person's server: never follow one somewhere else, where
-            // a 307/308 would re-send sign-in passwords or settings with API keys.
-            .redirect(reqwest::redirect::Policy::custom(move |a| {
-                let host = a.url().host_str().unwrap_or_default().to_string();
-                if origin(a.url().as_str()) == base_origin { a.follow() } else { a.error(anyhow!(crate::i18n::f("Your server redirected this request to {a0}. SeerrCtrl won't send it to another server.", &[("a0", &host as &dyn std::fmt::Display)]))) }
-            }));
-        if s.base.starts_with("https://") {
-            b = b.use_preconfigured_tls(tls::client_config(&s.pin, self.cert_changed.clone()));
-        }
-        let c = b.build()?;
-        s.client = Some((key, c.clone()));
-        Ok(c)
+        let build = |changes: bool| -> Result<reqwest::Client> {
+            let base_origin = origin(&s.base);
+            let mut b = reqwest::Client::builder()
+                .user_agent(USER_AGENT)
+                .connect_timeout(std::time::Duration::from_secs(15))
+                .timeout(std::time::Duration::from_secs(45))
+                // Requests always start at the person's server: never follow one somewhere else, where
+                // a 307/308 would re-send sign-in passwords or settings with API keys.
+                .redirect(reqwest::redirect::Policy::custom(move |a| {
+                    let host = a.url().host_str().unwrap_or_default().to_string();
+                    if origin(a.url().as_str()) == base_origin {
+                        match sent_on::refuse(&a).filter(|_| changes) {
+                            Some(e) => a.error(e),
+                            None => a.follow(),
+                        }
+                    } else { a.error(anyhow!(crate::i18n::f("Your server redirected this request to {a0}. SeerrCtrl won't send it to another server.", &[("a0", &host as &dyn std::fmt::Display)]))) }
+                }));
+            if s.base.starts_with("https://") {
+                b = b.use_preconfigured_tls(tls::client_config(&s.pin, self.cert_changed.clone()));
+            }
+            Ok(b.build()?)
+        };
+        let (read, change) = (build(false)?, build(true)?);
+        s.client = Some((key, read.clone(), change.clone()));
+        Ok(if changes { change } else { read })
     }
 
     /// A request to the person's server with the session cookie.
@@ -248,7 +268,7 @@ impl Api {
         if url.query() == Some("") {
             url.set_query(None);
         }
-        let mut r = self.client()?.request(method.clone(), url).header("Accept", "application/json");
+        let mut r = self.client(method != Method::GET)?.request(method.clone(), url).header("Accept", "application/json");
         if !cookie.is_empty() {
             r = r.header("Cookie", format!("{COOKIE}={cookie}"));
         }
@@ -257,7 +277,7 @@ impl Api {
         } else if method != Method::GET && method != Method::DELETE {
             r = r.json(&serde_json::json!({}));
         }
-        let resp = r.send().await.map_err(|e| anyhow!(root_cause(&e)))?;
+        let resp = r.send().await.map_err(|e| anyhow!(sent_on::message(&e).unwrap_or_else(|| root_cause(&e))))?;
         let status = resp.status().as_u16();
         // A new session cookie (sign-in, or a rolled session).
         for sc in resp.headers().get_all("set-cookie") {
@@ -296,7 +316,7 @@ impl Api {
                 anyhow::bail!("http not confirmed");
             }
             let cookie = self.cookie();
-            let mut r = self.client()?.get(url);
+            let mut r = self.client(false)?.get(url);
             if !cookie.is_empty() {
                 r = r.header("Cookie", format!("{COOKIE}={cookie}"));
             }
@@ -419,5 +439,44 @@ mod tests {
         // Any other reason keeps its words and loses the number.
         assert_eq!(crate::plain::cause("Connection reset by peer (os error 104)"), "The connection was interrupted");
         assert_eq!(crate::plain::cause("certificate has expired"), "certificate has expired");
+    }
+}
+
+#[cfg(test)]
+mod redirect_tests {
+    use super::*;
+
+    async fn send(base: &str, m: Method) -> std::result::Result<(), String> {
+        let a = Api::for_test(base);
+        a.call(m, "/old", &[], None).await.map(|_| ()).map_err(|e| e.to_string())
+    }
+
+    #[tokio::test]
+    async fn a_change_that_would_go_on_as_a_get_isnt_done() {
+        use reqwest::Method;
+        for status in [301, 302, 303] {
+            for m in [Method::DELETE, Method::POST, Method::PUT, Method::PATCH] {
+                let (base, seen) = sent_on::server(status, "/new", "{}");
+                let e = send(&base, m.clone()).await.unwrap_err();
+                assert!(e.contains("(127.0.0.1), so it wasn't carried out"), "{status} {m}: {e}");
+                // Sent once, and nothing went on.
+                let seen = seen.lock().unwrap();
+                assert!(seen.len() == 1 && seen[0].ends_with("/old"), "{seen:?}");
+            }
+        }
+        // With 307 and 308 the change itself goes on, and what is only read may always go on.
+        for (status, m) in [(307, Method::DELETE), (308, Method::POST), (302, Method::GET)] {
+            let (base, seen) = sent_on::server(status, "/new", "{}");
+            send(&base, m.clone()).await.unwrap();
+            let seen = seen.lock().unwrap();
+            assert!(seen.len() == 2 && seen[1] == format!("{m} /new"), "{seen:?}");
+        }
+        // To another server never, whatever the status.
+        for status in [301, 302, 303, 307, 308] {
+            let (other, there) = sent_on::server(200, "", "{}");
+            let (base, seen) = sent_on::server(status, &format!("{other}/new"), "{}");
+            assert!(send(&base, Method::POST).await.is_err());
+            assert!(seen.lock().unwrap().len() == 1 && there.lock().unwrap().is_empty());
+        }
     }
 }

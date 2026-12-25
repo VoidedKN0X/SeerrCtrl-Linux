@@ -6,6 +6,8 @@ pub mod guard;
 pub mod keyring;
 pub mod links;
 pub mod lock;
+pub mod lockstate;
+pub(crate) use crate::intact;
 pub mod prefs;
 pub mod reset;
 pub mod session;

@@ -45,16 +45,19 @@ struct State {
     route_token: String,
 }
 
-fn state_path() -> PathBuf {
+pub fn state_path() -> PathBuf {
     prefs::data_dir().join("notify_state.json")
 }
 
 fn read_state() -> State {
-    std::fs::read(state_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    let (mut s, state) = crate::intact::load_checked::<State>(&state_path());
+    // Not everything it knew: the next check only records what there is, or old news would come again.
+    s.primed &= !state.suspect();
+    s
 }
 
 fn write_state(s: &State) {
-    prefs::write_json(&state_path(), s);
+    let _ = prefs::write_json(&state_path(), s);
 }
 
 fn new_token() -> String {

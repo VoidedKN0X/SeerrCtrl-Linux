@@ -43,7 +43,9 @@ mod plain;
 mod api;
 mod nethost;
 mod data;
+mod haptic;
 mod i18n;
+mod intact;
 mod notify;
 mod ntfyctrl;
 mod rt;
@@ -80,6 +82,8 @@ fn main() -> glib::ExitCode {
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()))
         .init();
     let _ = rt::rt();
+    // How the lock's file is, before anything is written.
+    data::lock::init();
     // "Forgot PIN?": what it started is finished before anything shows.
     data::reset::finish();
     gio::resources_register_include!("seerrctrl.gresource").expect("bundled resources");
@@ -104,11 +108,7 @@ fn main() -> glib::ExitCode {
         // The app lock's state in the keyring and in the app's files are brought in line, off the
         // start path (it asks the keyring). A lock taken off by deleting a file comes back on.
         rt::spawn_local(async {
-            if rt::run(data::lock::reconcile()).await {
-                if let Some(w) = ui::window::Window::current() {
-                    ui::lock::show(&w);
-                }
-            }
+            ui::lock::settled(rt::run(data::lock::reconcile()).await);
         });
         // NtfyCtrl wakes SeerrCtrl for a push or a due check (see ntfyctrl.rs).
         ntfyctrl::install_action(app, notify::on_wake);

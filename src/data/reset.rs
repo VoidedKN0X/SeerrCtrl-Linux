@@ -92,6 +92,7 @@ pub fn finish() {
         FAILED.store(true, Ordering::SeqCst);
         return;
     }
+    lock::forget();
     crate::notify::drop_push();
     NOTICE.store(said != LOGGED_OUT, Ordering::SeqCst);
     test_kill("unlocked");
@@ -124,8 +125,9 @@ async fn erase() -> bool {
     }
     // The server's address goes too: signing in starts from nothing.
     let server = prefs::config_dir().join("server.json");
-    let server_gone = std::fs::remove_file(&server).is_ok() || !server.exists();
-    server_gone & empty(&dir(), &["lock.json", "test-keyring.json", MARKER]) & empty(&prefs::cache_dir(), &[])
+    // (With the copies of files that couldn't be read.)
+    let server_gone = (std::fs::remove_file(&server).is_ok() || !server.exists()) && crate::intact::forget(&prefs::config_dir());
+    server_gone & empty(&dir(), &["lock.json", "lock.json.copy", "lock.json.tries", "lock.json.writer", "test-keyring.json", MARKER]) & empty(&prefs::cache_dir(), &[])
 }
 
 #[cfg(test)]

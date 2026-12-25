@@ -1006,5 +1006,17 @@
 "Delete and reset": "Wissen en resetten",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
 "SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires.": "SeerrCtrl is gereset, maar kon niet uitloggen bij de server. De oude aanmelding werkt daar misschien nog tot ze verloopt.",
-"Seerr's webhook": "Webhook van Seerr"
+"Seerr's webhook": "Webhook van Seerr",
+"Waiting for the keyring": "Wachten op de sleutelbos",
+"It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and SeerrCtrl goes on by itself as soon as it answers.": "Het is niet duidelijk of de app-vergrendeling aanstaat, omdat het bestand ervan niet gelezen kon worden. De sleutelbos van deze telefoon weet het, en SeerrCtrl gaat vanzelf verder zodra die antwoordt.",
+"Unlocked, but this couldn't be saved. Is this phone's storage full?": "Ontgrendeld, maar dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"Something saved couldn't be read": "Iets dat was opgeslagen kon niet gelezen worden",
+"What couldn't be read was not deleted.": "Wat niet gelezen kon worden, is niet verwijderd.",
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-vergrendeling: wat ervan was opgeslagen, was beschadigd, dus de vergrendeling staat nu uit. Stel opnieuw een pincode in.",
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"Couldn't log out, because nothing could be saved. Is this phone's storage full?": "Uitloggen is niet gelukt, omdat er niets kon worden opgeslagen. Is de opslag van deze telefoon vol?",
+"Your Seerr server: its address may be missing. Sign in again if SeerrCtrl asks for it.": "Je Seerr-server: het adres kan ontbreken. Meld je opnieuw aan als SeerrCtrl erom vraagt.",
+"Settings: some are back to what they were at the start. Check them, notifications too.": "Instellingen: sommige staan weer zoals in het begin. Kijk ze na, ook die voor meldingen.",
+"Notifications: what the last check saw may be gone, so a change since then may not be notified.": "Meldingen: wat de laatste controle zag, kan weg zijn, dus een wijziging sindsdien wordt misschien niet gemeld.",
+"The server sent this change on to another address ({host}), so it wasn't carried out. Check the server address in SeerrCtrl.": "De server stuurde deze wijziging door naar een ander adres ({host}), dus ze is niet uitgevoerd. Controleer het serveradres in SeerrCtrl."
 }

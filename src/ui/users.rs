@@ -355,6 +355,7 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
                 let lp = gtk::GestureLongPress::new();
                 let (st2, rd) = (st.clone(), dr.clone());
                 lp.connect_pressed(move |g, _, _| {
+                    crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
                     g.set_state(gtk::EventSequenceState::Claimed);
                     if id != 1 && id != session::user_id() {
                         st2.selected.borrow_mut().insert(id);

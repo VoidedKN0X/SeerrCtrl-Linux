@@ -273,10 +273,6 @@ fn media_server() -> adw::NavigationPage {
                 let (libs, scan_box, poll2) = (libs.clone(), scan_box.clone(), poll2.clone());
                 rt::spawn_local(async move {
                     if let Ok(l) = rt::run(async move { api::get(&format!("/settings/{key}/library"), &[]).await }).await {
-                        while let Some(c) = libs.first_child().and_then(|c| c.first_child()).and_then(|c| c.last_child()).and_then(|c| c.first_child()) {
-                            let _ = c;
-                            break;
-                        }
                         // Rebuilt from scratch: remove every row.
                         let mut rows = vec![];
                         let mut i = 0;

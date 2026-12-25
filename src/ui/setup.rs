@@ -349,15 +349,22 @@ fn signed_in(s: &Rc<Setup>, user: Value) {
     stop_job(s);
     let w = s.win.clone();
     rt::spawn_local(async move {
-        rt::run(async move {
-            session::commit_candidate().await;
+        let saved = rt::run(async move {
+            if !session::commit_candidate().await {
+                return false;
+            }
             if user.is_object() {
                 session::set_me(Some(user));
             }
             let _ = session::refresh().await;
+            true
         })
         .await;
-        w.signed_in();
+        if saved {
+            w.signed_in();
+        } else {
+            w.toast(t("This couldn't be saved. Is this phone's storage full?"));
+        }
     });
 }
 

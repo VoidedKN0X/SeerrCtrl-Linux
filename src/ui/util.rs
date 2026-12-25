@@ -205,24 +205,7 @@ pub fn page(title: &str, child: &impl IsA<gtk::Widget>) -> (adw::NavigationPage,
 
 /// A light haptic tick through feedbackd (Phosh's haptics), like Android's HapticFeedback.
 pub fn haptic(event: &'static str) {
-    thread_local! {
-        static FEEDBACK: RefCell<Option<gtk::gio::DBusProxy>> = const { RefCell::new(None) };
-    }
-    let send = move |p: &gtk::gio::DBusProxy| {
-        let hints = glib::VariantDict::new(None).end();
-        p.call("TriggerFeedback", Some(&(crate::app_id(), event, hints, -1i32).to_variant()), gtk::gio::DBusCallFlags::NONE, 1000, gtk::gio::Cancellable::NONE, |_| {});
-    };
-    match FEEDBACK.with(|f| f.borrow().clone()) {
-        Some(p) => send(&p),
-        None => {
-            gtk::gio::DBusProxy::for_bus(gtk::gio::BusType::Session, gtk::gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES | gtk::gio::DBusProxyFlags::DO_NOT_CONNECT_SIGNALS, None, "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", gtk::gio::Cancellable::NONE, move |r| {
-                if let Ok(p) = r {
-                    send(&p);
-                    FEEDBACK.with(|f| f.replace(Some(p)));
-                }
-            });
-        }
-    }
+    crate::haptic::haptic(crate::app_id(), event);
 }
 
 pub fn spinner() -> gtk::Widget {
@@ -637,7 +620,7 @@ pub fn switch_row(icon: Option<&str>, title: &str, subtitle: Option<&str>, on: b
     }
     r.connect_active_notify(move |r| {
         // A tick (on) or a click (off), like the system switches (islandToggle).
-        haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+        haptic(if r.is_active() { crate::haptic::ON } else { crate::haptic::OFF });
         f(r.is_active())
     });
     r

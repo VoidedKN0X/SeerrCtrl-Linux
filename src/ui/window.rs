@@ -28,6 +28,8 @@ struct Inner {
     tabs: RefCell<Option<adw::ViewStack>>,
     /// Built once signed in and unlocked.
     signed_in: Cell<bool>,
+    /// The saved sign-in has been read at the start.
+    loaded: Cell<bool>,
     /// The lock screen was passed at least once in this run, so screens may stay underneath.
     ever_unlocked: Cell<bool>,
     /// A route waiting for the app to be signed in and unlocked.
@@ -88,6 +90,7 @@ impl Window {
             eggs,
             tabs: RefCell::new(None),
             signed_in: Cell::new(false),
+            loaded: Cell::new(false),
             ever_unlocked: Cell::new(!lock::enabled()),
             pending_route: RefCell::new(None),
             pending_imdb: RefCell::new(None),
@@ -162,7 +165,7 @@ impl Window {
         let t = adw::Toast::new("");
         // Fewer characters a line when the text is large, or the message is measured wider than the screen,
         // too low for its lines, and the first and last line are cut off.
-        let chars = (34.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
+        let chars = (30.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
         let label = gtk::Label::builder().label(text).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(chars).justify(gtk::Justification::Center).build();
         t.set_custom_title(Some(&label));
         t.set_timeout(4);
@@ -197,6 +200,10 @@ impl Window {
     }
 
     pub fn start(&self, show: bool) {
+        // The lock first: how long the rest takes, or what of it can't be read, makes no difference to it.
+        if lock::enabled() {
+            crate::ui::lock::show(self);
+        }
         let (p, h) = util::page("SeerrCtrl", &util::spinner());
         h.set_show_title(false);
         self.0.nav.replace(&[p]);
@@ -206,6 +213,7 @@ impl Window {
         let this = self.clone();
         rt::spawn_local(async move {
             this.load_session().await;
+            this.0.loaded.set(true);
             if session::configured() {
                 crate::notify::schedule();
                 // A first check straight away, as WorkManager does when the job is set up.
@@ -214,21 +222,17 @@ impl Window {
             if !show {
                 // Started at login for notifications: nothing to draw until the window is opened.
                 this.0.nav.replace(&[util::page("SeerrCtrl", &gtk::Box::new(gtk::Orientation::Vertical, 0)).0]);
-                if session::configured() && !lock::enabled() {
-                    this.after_unlock();
-                } else if session::configured() {
+                if crate::ui::lock::is_locked() {
                     this.0.ever_unlocked.set(false);
-                    crate::ui::lock::show(&this);
-                } else {
-                    this.show_sign_in();
                 }
-                return;
             }
-            if !session::configured() {
-                this.show_sign_in();
-            } else if lock::enabled() {
-                crate::ui::lock::show(&this);
-            } else {
+            // (Locked: unlocking goes on from here.)
+            if !crate::ui::lock::is_locked() {
+                tell_unreadable(this.widget());
+                // Unlocked before the sign-in was read.
+                if session::cookie_sealed() {
+                    this.load_session().await;
+                }
                 this.after_unlock();
             }
         });
@@ -264,7 +268,12 @@ impl Window {
 
     /// Signed in (or unlocked for the first time): the server's settings, the tabs.
     pub fn after_unlock(&self) {
-        if self.0.signed_in.get() {
+        // (Unlocked before the saved sign-in was read: [start] goes on when it was.)
+        if self.0.signed_in.get() || !self.0.loaded.get() {
+            return;
+        }
+        if !session::configured() {
+            self.show_sign_in();
             return;
         }
         self.0.signed_in.set(true);
@@ -291,9 +300,15 @@ impl Window {
 
     /// Log out: tell the server, forget everything of this account here.
     pub fn log_out(&self) {
-        self.0.signed_in.set(false);
-        self.show_sign_in();
+        let w = self.clone();
         rt::spawn_local(async move {
+            // On this phone first: otherwise the sign-in would be back at the next start.
+            if !rt::run(session::let_go()).await {
+                w.toast(t("Couldn't log out, because nothing could be saved. Is this phone's storage full?"));
+                return;
+            }
+            w.0.signed_in.set(false);
+            w.show_sign_in();
             rt::run(async {
                 let _ = tokio::time::timeout(std::time::Duration::from_secs(4), api::post0("/auth/logout")).await;
                 session::clear_session().await;
@@ -474,4 +489,18 @@ pub fn forget_account_data() {
     cache::clear();
     cache::clear_discover();
     img::clear();
+}
+
+/// Says once what of the app's own files couldn't be read.
+pub fn tell_unreadable(win: &impl IsA<gtk::Widget>) {
+    // Behind the app lock the note stays where it is: unlocking calls this again.
+    if win.as_ref().downcast_ref::<adw::ApplicationWindow>().is_some_and(crate::ui::cover::shown) {
+        return;
+    }
+    crate::ui::unreadable::tell(win, &[
+        (session::path(), t("Your Seerr server: its address may be missing. Sign in again if SeerrCtrl asks for it.")),
+        (prefs::path(), t("Settings: some are back to what they were at the start. Check them, notifications too.")),
+        (crate::notify::state_path(), t("Notifications: what the last check saw may be gone, so a change since then may not be notified.")),
+        (lock::lost_file(), t("App lock: what it saved was damaged, so the lock is off now. Set a PIN again.")),
+    ]);
 }
