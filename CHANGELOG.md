@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-26)
+
+With fingerprint unlock on, you can type your PIN while SeerrCtrl waits for your finger. Before, the number keys did nothing for up to 30 seconds. SeerrCtrl now says so when a setting can't be saved, for example because the phone's storage is full. Turning on fingerprint unlock asks for your PIN first. Turning the app lock on can't replace the PIN of a lock that is already on; that last part was checked by automatic tests only. Tried on the phone with a stand-in server and made-up data: a setting that couldn't be saved, the PIN while waiting for a finger, the app locking before the finger came, and the update from 1.0.21 with a PIN. The fingerprint parts were tried with a stand-in reader, not with a real finger.
+
 ## v1.0.21 (2026-12-25)
 
 a damaged server, settings or lock file is no longer written over: it is kept under another name and you are told once, and the app lock stays on. Logging out is noted on the phone first, so a saved sign-in can't come back at the next start; if that can't be noted, the app says you are still signed in. A new sign-in is never kept for the old server address. A change your server answers by sending it on to another page or address is no longer counted as done; the app says so. The keys of the PIN page no longer move when a message appears.
