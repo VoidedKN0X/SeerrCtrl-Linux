@@ -277,6 +277,10 @@ async fn store_pin(pin: &str, key: &[u8], f: &mut State) -> bool {
 /// Turns the lock on with `pin`, with a new vault key. The vault is open afterwards. False (and
 /// nothing changed) when the keyring can't be read.
 pub async fn set_up(pin: &str) -> bool {
+    // Never over a lock that's on: that would replace its PIN without asking for it.
+    if enabled() {
+        return false;
+    }
     let key = random(32);
     let mut f = State::default();
     if !store_pin(pin, &key, &mut f).await {

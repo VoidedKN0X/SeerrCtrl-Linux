@@ -585,6 +585,9 @@ pub enum PinRequest {
 }
 
 pub fn request(win: &Window, req: PinRequest, done: impl Fn(bool) + 'static) {
+    if (req == PinRequest::Enable) == lock::enabled() && req != PinRequest::Change {
+        return done(false);
+    }
     let (title, intro) = match req {
         PinRequest::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, the only way back in is to log out and sign in again.", &[("a0", &lock::PIN_MIN as &dyn std::fmt::Display)])),
         PinRequest::Change => (t("Change app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN as &dyn std::fmt::Display)])),
