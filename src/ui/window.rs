@@ -209,6 +209,14 @@ impl Window {
         self.0.nav.replace(&[p]);
         img::prune();
         let this = self.clone();
+        crate::saved::on_failure(move || {
+            let now = this.widget().is_visible() && !crate::ui::lock::is_locked();
+            if now {
+                this.toast(t("This couldn't be saved. Is this phone's storage full?"));
+            }
+            now
+        });
+        let this = self.clone();
         crate::notify::on_checked(move || this.refresh_all());
         let this = self.clone();
         rt::spawn_local(async move {
@@ -229,6 +237,7 @@ impl Window {
             // (Locked: unlocking goes on from here.)
             if !crate::ui::lock::is_locked() {
                 tell_unreadable(this.widget());
+                crate::saved::later();
                 // Unlocked before the sign-in was read.
                 if session::cookie_sealed() {
                     this.load_session().await;

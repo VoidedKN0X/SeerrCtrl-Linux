@@ -114,9 +114,11 @@ pub fn load() -> Prefs {
     p
 }
 
-pub fn save(p: &Prefs) {
-    let _ = write_json(&path(), p);
+/// False: it couldn't be saved, which is said (saved.rs).
+pub fn save(p: &Prefs) -> bool {
+    let ok = crate::saved::json(p, |b| crate::intact::write(&path(), b));
     set_autostart(p.notify_enabled && p.run_in_background && crate::data::session::configured() && !crate::ntfyctrl::in_use());
+    ok
 }
 
 pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
