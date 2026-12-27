@@ -215,7 +215,7 @@ fn logo_row(win: &Window, title: &str, tv: bool) -> gtk::Widget {
             pic.set_alternative_text(Some(s.name));
             crate::ui::img::load_into(&pic, session::tmdb(Some(s.logo), LOGO_SIZE));
             // The name stands in until the logo is there, and when it can't be loaded.
-            let name = gtk::Label::builder().label(s.name).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).css_classes(["logo-name"]).build();
+            let name = gtk::Label::builder().label(s.name).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).css_classes(["logo-name"]).build();
             let nm = name.clone();
             pic.connect_paintable_notify(move |p| nm.set_visible(p.paintable().is_none()));
             name.set_visible(pic.paintable().is_none());

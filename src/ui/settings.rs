@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::api::models::perm;
 use crate::api::{self, J};
-use crate::data::{backup, lock, prefs, session};
+use crate::data::{backup, fprint, lock, prefs, session};
 use crate::i18n::{f, t};
 use crate::notify::{self, PushStatus};
 use crate::rt;
@@ -34,7 +34,30 @@ fn rebuild(win: &Window) {
         w.nav().replace(&pages);
         crate::ui::release::removed(&old);
         if let (Some(at), Some(s)) = (at, scroller(new.upcast_ref())) {
-            glib::timeout_add_local_once(std::time::Duration::from_millis(60), move || s.vadjustment().set_value(at));
+            glib::timeout_add_local_once(std::time::Duration::from_millis(60), move || {
+                let a = s.vadjustment();
+                a.set_value(at);
+                if a.value() + 1.0 >= at {
+                    return;
+                }
+                // Not laid out yet on a slow phone: there again once the page is long enough.
+                let (id, was) = (Rc::new(std::cell::RefCell::new(None::<glib::SignalHandlerId>)), a.value());
+                let id2 = id.clone();
+                let h = a.connect_changed(move |a| {
+                    let moved = (a.value() - was).abs() > 1.0;
+                    if !moved && a.upper() - a.page_size() + 1.0 < at {
+                        return;
+                    }
+                    if let Some(h) = id2.take() {
+                        a.disconnect(h);
+                    }
+                    if !moved {
+                        let a = a.clone();
+                        glib::idle_add_local_once(move || a.set_value(at));
+                    }
+                });
+                id.replace(Some(h));
+            });
         }
     });
 }
@@ -108,10 +131,13 @@ pub fn page(win: &Window) -> adw::NavigationPage {
                 if !right {
                     return rebuild(&w2);
                 }
-                let at = lock::locks();
+                let (at, stays) = (lock::locks(), crate::ui::lock::page_stays(&w2));
                 util::toast(t("Touch the fingerprint sensor"));
                 rt::spawn_local(async move {
-                    let ok = lock::verify_fingerprint_since(at).await && rt::run(lock::enable_bio()).await;
+                    let Some(front) = Window::current().map(|w| w.widget().clone()) else { return };
+                    let matched = fprint::ask(None, || lock::locks() == at && front.is_active() && stays()).await == fprint::Answer::Match;
+                    let fingers = if matched { fprint::fingers().await } else { None };
+                    let ok = lock::locks() == at && rt::run(lock::enable_bio(fingers)).await;
                     if !ok && lock::locks() == at {
                         util::toast(t("Couldn't set up fingerprint unlock"));
                     }
@@ -123,7 +149,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         });
         let fp2 = fp.clone();
         rt::spawn_local(async move {
-            if !lock::fingerprint_available().await && !lock::bio_enabled() {
+            if !fprint::available().await && !lock::bio_enabled() {
                 fp2.set_sensitive(false);
                 fp2.set_subtitle(t("Set up a fingerprint on this phone first"));
             }

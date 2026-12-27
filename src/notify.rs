@@ -184,10 +184,19 @@ pub async fn check(push: Option<PushEvent>) -> Vec<Note> {
         tracing::info!("check skipped: configured {} notify {} cookie {}", session::configured(), p.notify_enabled, api::api().has_cookie());
         return vec![];
     }
+    // The session had ended before: nothing is asked, and it was said.
+    let ended = || crate::refused::is(api::SIGN_IN, &session::server().mark());
+    if ended() {
+        return vec![];
+    }
     let me = match api::get("/auth/me", &[]).await {
         Ok(me) => me,
         Err(e) => {
             tracing::info!("check: {e:#}");
+            if ended() {
+                let text = t("Your session ended, so no notifications arrive. Open SeerrCtrl to sign in again.").to_string();
+                return vec![Note { id: "signed-out".into(), channel: CH_MINE, title: t("Signed out of Seerr").into(), text, route: "requests".into(), poster: None, request: None }];
+            }
             return vec![];
         }
     };
@@ -446,7 +455,26 @@ pub fn public_title(channel: &str) -> &'static str {
     }
 }
 
+/// Somebody is looking: the window is in front, or was opened just now.
+fn looked_at() -> bool {
+    let Some(w) = crate::ui::window::Window::current() else { return false };
+    w.widget().is_active() || SHOWN.with(|s| s.get()).is_some_and(|t| t.elapsed().as_secs() < 15)
+}
+
+thread_local! {
+    static SHOWN: std::cell::Cell<Option<std::time::Instant>> = const { std::cell::Cell::new(None) };
+}
+
+/// The window is being shown.
+pub fn window_shown() {
+    SHOWN.with(|s| s.set(Some(std::time::Instant::now())));
+}
+
 pub fn post(n: &Note) {
+    // (The page says so itself.)
+    if n.id == "signed-out" && looked_at() {
+        return;
+    }
     let Some(app) = app() else { return };
     // With the app lock on, no titles, names, comments or posters, and no buttons.
     let locked = lock::enabled();

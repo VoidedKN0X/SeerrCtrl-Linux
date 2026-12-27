@@ -140,7 +140,7 @@ impl Window {
     /// An easter egg's note (EasterEgg.kt, EggKind.Note): [text] pops up in a small bubble at the top
     /// with a tick, stays for a moment and fades away by itself. It never changes any data.
     pub fn egg_note(&self, text: &str) {
-        let l = gtk::Label::builder().label(text).css_classes(["egg-note"]).halign(gtk::Align::Center).valign(gtk::Align::Start).can_target(false).wrap(true).justify(gtk::Justification::Center).build();
+        let l = gtk::Label::builder().label(text).css_classes(["egg-note"]).halign(gtk::Align::Center).valign(gtk::Align::Start).can_target(false).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).build();
         self.0.eggs.add_overlay(&l);
         crate::ui::util::haptic("button-held");
         let (eggs, l2) = (self.0.eggs.clone(), l.clone());
@@ -166,7 +166,7 @@ impl Window {
         // Fewer characters a line when the text is large, or the message is measured wider than the screen,
         // too low for its lines, and the first and last line are cut off.
         let chars = (30.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
-        let label = gtk::Label::builder().label(text).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(chars).justify(gtk::Justification::Center).build();
+        let label = gtk::Label::builder().label(text).wrap(text.chars().count() as i32 > chars).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(chars).justify(gtk::Justification::Center).build();
         t.set_custom_title(Some(&label));
         t.set_timeout(4);
         self.lift_toasts();
@@ -273,6 +273,9 @@ impl Window {
         if crate::data::reset::take_notice() {
             self.toast(t("SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires."));
         }
+        if session::damaged() {
+            self.toast(t("This sign-in can't be read any more. Sign in again."));
+        }
     }
 
     /// Signed in (or unlocked for the first time): the server's settings, the tabs.
@@ -295,6 +298,10 @@ impl Window {
         let this = self.clone();
         rt::spawn_local(async move {
             let _ = rt::run(session::refresh()).await;
+            // (The session had ended, or you logged out meanwhile: the sign-in page stays.)
+            if !this.0.signed_in.get() {
+                return;
+            }
             this.0.nav.replace(&[home::page(&this)]);
             crate::notify::schedule();
             this.trust_prompts();

@@ -149,5 +149,7 @@ row.error, row.error label.title { color: var(--destructive-color); }
 .outline-button { background: transparent; border: 1px solid var(--ctrl-border); }
 /* Messages above the floating tab bar. */
 toastoverlay.above-bar > toast { margin-bottom: 76px; }
+/* A message of many lines keeps its words inside: as round as on one line, not a circle at its ends. */
+toastoverlay > toast { border-radius: 26px; }
 /* What the floating bar blurs is drawn on the page background, like Haze's backgroundColor. */
 .ctrl-blur-source { background-color: var(--window-bg-color); }

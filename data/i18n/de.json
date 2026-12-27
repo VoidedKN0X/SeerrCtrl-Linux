@@ -1,4 +1,7 @@
 {
+ "Signed out of Seerr": "Bei Seerr abgemeldet",
+ "Your session ended, so no notifications arrive. Open SeerrCtrl to sign in again.": "Deine Sitzung ist abgelaufen, deshalb kommen keine Benachrichtigungen an. Öffne SeerrCtrl, um dich neu anzumelden.",
+ "This sign-in can't be read any more. Sign in again.": "Diese Anmeldung kann nicht mehr gelesen werden. Melde dich neu an.",
  "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
 "What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Was dieses Telefon zum Prüfen deiner PIN aufbewahrt hat, ist weg, daher kann keine PIN mehr geprüft werden. Deine PIN ist nicht falsch. Mit „PIN vergessen?“ fängst du neu an.",
 "This phone's keyring didn't answer, so the lock is still on. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher ist die Sperre noch an. Versuche es erneut.",
@@ -434,6 +437,7 @@
 "Not now": "Nicht jetzt",
 "Not requested": "Nicht angefragt",
 "Not signed in": "Nicht angemeldet",
+"Something else answered instead of Seerr. Is a proxy or this Wi-Fi asking you to sign in?": "Etwas anderes hat statt Seerr geantwortet. Verlangt ein Proxy oder dieses WLAN eine Anmeldung?",
 "Nothing dated is coming up for these titles": "Für diese Titel steht nichts mit Datum an",
 "Nothing here": "Hier ist nichts",
 "Nothing is blocklisted": "Nichts ist gesperrt",

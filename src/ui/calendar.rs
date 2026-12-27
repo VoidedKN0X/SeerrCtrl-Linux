@@ -168,7 +168,7 @@ fn add_to_calendar(e: &Event) {
 }
 
 fn month_name(y: i32, m: i32) -> String {
-    glib::DateTime::from_local(y, m, 1, 0, 0, 0.0).ok().and_then(|d| d.format("%B %Y").ok()).map(|s| s.to_string()).unwrap_or_default()
+    glib::DateTime::from_local(y, m, 1, 0, 0, 0.0).map(|d| crate::i18n::format_date(&d, "%B %Y")).unwrap_or_default()
 }
 
 pub fn page(win: &Window) -> adw::NavigationPage {
@@ -231,7 +231,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             for i in 0..7 {
                 let wd = if monday_first { i + 1 } else { if i == 0 { 7 } else { i } };
                 // 2024-01-01 was a Monday.
-                let name = glib::DateTime::from_local(2024, 1, wd, 0, 0, 0.0).ok().and_then(|d| d.format("%a").ok()).map(|s| s.chars().take(1).collect::<String>().to_uppercase()).unwrap_or_default();
+                let name = glib::DateTime::from_local(2024, 1, wd, 0, 0, 0.0).map(|d| crate::i18n::format_date(&d, "%a")).map(|s| s.chars().take(1).collect::<String>().to_uppercase()).unwrap_or_default();
                 let l = gtk::Label::new(Some(&name));
                 l.add_css_class("caption");
                 l.add_css_class("dim-label");
@@ -284,7 +284,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             let lh = util::hbox(6);
             util::margins(&lh, 8, 16, 8);
             let ltitle = match selected.get() {
-                Some((sy, sm, sd)) => glib::DateTime::from_local(sy, sm, sd, 0, 0, 0.0).ok().and_then(|d| d.format("%A %e %B %Y").ok()).map(|s| s.trim().to_string()).unwrap_or_default(),
+                Some((sy, sm, sd)) => glib::DateTime::from_local(sy, sm, sd, 0, 0, 0.0).map(|d| crate::i18n::format_date(&d, "%A %e %B %Y")).unwrap_or_default(),
                 None if (y, m) == (today.0, today.1) => t("Coming up this month").into(),
                 None => month_name(y, m),
             };
@@ -304,7 +304,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             let mut last: Option<(i32, i32, i32)> = None;
             for e in &shown {
                 if selected.get().is_none() && last != Some(e.date) {
-                    let dt = glib::DateTime::from_local(e.date.0, e.date.1, e.date.2, 0, 0, 0.0).ok().and_then(|d| d.format("%a %e %b").ok()).map(|s| s.to_string()).unwrap_or_default();
+                    let dt = glib::DateTime::from_local(e.date.0, e.date.1, e.date.2, 0, 0, 0.0).map(|d| crate::i18n::format_date(&d, "%a %e %b")).unwrap_or_default();
                     let h = util::label(&dt, &["caption-heading", "accent"]);
                     util::margins(&h, 10, 16, 4);
                     body.append(&h);

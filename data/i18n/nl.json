@@ -1,4 +1,7 @@
 {
+ "Signed out of Seerr": "Afgemeld bij Seerr",
+ "Your session ended, so no notifications arrive. Open SeerrCtrl to sign in again.": "Je sessie is verlopen, dus er komen geen meldingen binnen. Open SeerrCtrl om opnieuw in te loggen.",
+ "This sign-in can't be read any more. Sign in again.": "Deze aanmelding kan niet meer worden gelezen. Meld je opnieuw aan.",
  "Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
 "What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Wat deze telefoon bewaarde om je pincode mee te controleren is weg, dus geen enkele pincode kan nog worden gecontroleerd. Je pincode is niet fout. Met \"Pincode vergeten?\" begin je opnieuw.",
 "This phone's keyring didn't answer, so the lock is still on. Try again.": "De sleutelbos van deze telefoon antwoordde niet, dus de vergrendeling staat nog aan. Probeer het opnieuw.",
@@ -434,6 +437,7 @@
 "Not now": "Niet nu",
 "Not requested": "Niet aangevraagd",
 "Not signed in": "Niet aangemeld",
+"Something else answered instead of Seerr. Is a proxy or this Wi-Fi asking you to sign in?": "Iets anders antwoordde in plaats van Seerr. Vraagt een proxy of deze wifi om je aan te melden?",
 "Nothing dated is coming up for these titles": "Er komt niets met een datum aan voor deze titels",
 "Nothing here": "Niets hier",
 "Nothing is blocklisted": "Er staat niets op de blokkeerlijst",

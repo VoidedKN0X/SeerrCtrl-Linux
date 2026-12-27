@@ -115,12 +115,12 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let sponsor = util::icon_text_button("seerr-heart-symbolic", t("Support SeerrCtrl"), &["suggested-action", "pill", "big-button"]);
     sponsor.connect_clicked(|_| util::open_url(SPONSOR_URL));
     col.append(&sponsor);
-    let foot = gtk::Label::new(Some(&format!("SeerrCtrl {} · VKNXWorks", env!("CARGO_PKG_VERSION"))));
+    let foot = gtk::Label::builder().label(format!("SeerrCtrl {} · VKNXWorks", env!("CARGO_PKG_VERSION"))).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).build();
     foot.add_css_class("caption");
     foot.add_css_class("dim-label");
     foot.add_css_class("mono");
     col.append(&foot);
-    let brand = gtk::Label::new(Some(t("TELEMETRY-FREE · LINUX · ARM64")));
+    let brand = gtk::Label::builder().label(t("TELEMETRY-FREE · LINUX · ARM64")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).build();
     brand.add_css_class("ctrl-label");
     col.append(&brand);
     util::page(t("You"), &util::scroll(&util::clamp(&col))).0

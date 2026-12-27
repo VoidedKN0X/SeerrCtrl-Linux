@@ -45,9 +45,11 @@ mod nethost;
 mod data;
 mod haptic;
 mod i18n;
+#[allow(dead_code)]
 mod intact;
 mod notify;
 mod ntfyctrl;
+mod refused;
 mod rt;
 mod saved;
 mod theme;
@@ -85,6 +87,7 @@ fn main() -> glib::ExitCode {
     let _ = rt::rt();
     // How the lock's file is, before anything is written.
     data::lock::init();
+    refused::keep_in(data::prefs::data_dir().join("refused"));
     // "Forgot PIN?": what it started is finished before anything shows.
     data::reset::finish();
     gio::resources_register_include!("seerrctrl.gresource").expect("bundled resources");
@@ -150,11 +153,18 @@ fn activate(app: &adw::Application, show: bool) {
     if !show && ui::window::Window::current().is_none() && !(p.notify_enabled && p.run_in_background) {
         return;
     }
+    if show {
+        notify::window_shown();
+    }
     if let Some(w) = ui::window::Window::current() {
         if show {
             w.present();
         }
         return;
+    }
+    if show {
+        // Somebody is here: a session that had ended is asked about once more.
+        refused::start_anew();
     }
     let win = ui::window::Window::new(app);
     if show {

@@ -26,6 +26,15 @@ pub struct Server {
     pub http_ack: bool,
     /// Stable id this install uses towards plex.tv for Plex sign-in.
     pub plex_client_id: String,
+    /// A random number of this sign-in, new with each: what refused.rs knows it by (the session is only in the keyring).
+    pub login_id: String,
+}
+
+impl Server {
+    /// (Sign-ins from before 1.0.23 have no number.)
+    pub fn mark(&self) -> String {
+        format!("sign-in {}", self.login_id)
+    }
 }
 
 pub fn path() -> std::path::PathBuf {
@@ -68,6 +77,13 @@ pub fn configured() -> bool {
 
 pub fn cookie_sealed() -> bool {
     SEALED.load(Ordering::SeqCst)
+}
+
+/// There is a saved sign-in, but the lock's key doesn't open it: only a new one helps.
+static DAMAGED: AtomicBool = AtomicBool::new(false);
+
+pub fn damaged() -> bool {
+    DAMAGED.load(Ordering::SeqCst)
 }
 
 /// The sign-in should be sealed with the app lock: the lock is on and nothing needs it in the
@@ -131,9 +147,14 @@ pub async fn load() -> bool {
         }
     };
     SILENT.store(false, Ordering::SeqCst);
-    CONFIGURED.store(!s.base_url.is_empty() && !raw.is_empty(), Ordering::SeqCst);
     SEALED.store(lock::is_sealed(&raw), Ordering::SeqCst);
-    let cookie = if lock::is_sealed(&raw) { lock::open(&raw).unwrap_or_default() } else { raw };
+    let (at, was_open) = (lock::locks(), lock::is_open());
+    let cookie = if lock::is_sealed(&raw) { lock::open(&raw) } else { Some(raw.clone()) };
+    // (Locked meanwhile: then it's only not to be read now.)
+    let damaged = !s.base_url.is_empty() && cookie.is_none() && was_open && lock::is_open() && lock::locks() == at;
+    DAMAGED.store(damaged, Ordering::SeqCst);
+    CONFIGURED.store(!s.base_url.is_empty() && !raw.is_empty() && !damaged, Ordering::SeqCst);
+    let cookie = cookie.unwrap_or_default();
     api::api().reload(&s.base_url, &cookie, &s.pinned_cert, s.http_ack);
     true
 }
@@ -206,12 +227,13 @@ pub async fn reseal() -> bool {
 
 /// Turning the app lock off (while unlocked): the sign-in goes back to keyring-only protection, then
 /// the lock's key goes. False: the keyring didn't answer and the lock is still on.
-pub async fn disable_lock() -> bool {
+/// Asked for when the app had been locked `at` times: when the lock came on meanwhile, it stays on.
+pub async fn disable_lock(at: u32) -> bool {
     let _one = ONE.lock().await;
-    if !rewrite(false).await {
+    if lock::locks() != at || !rewrite(false).await {
         return false;
     }
-    if !lock::disable().await {
+    if !lock::disable_since(at).await {
         let _ = rewrite(seal_wanted()).await;
         return false;
     }
@@ -228,6 +250,7 @@ pub async fn commit_candidate() -> bool {
     s.pinned_cert = pin.clone();
     s.allow_insecure = !pin.is_empty();
     s.http_ack = http_ok;
+    s.login_id = gtk::glib::uuid_string_random().to_string();
     // Until the new one is saved, what the keyring has is an earlier sign-in.
     if super::guard::write_private(&stale(), b"1").is_err() {
         return false;
@@ -237,6 +260,8 @@ pub async fn commit_candidate() -> bool {
         return false;
     }
     api::api().commit_candidate();
+    crate::refused::forget(api::SIGN_IN);
+    DAMAGED.store(false, Ordering::SeqCst);
     SILENT.store(false, Ordering::SeqCst);
     CONFIGURED.store(true, Ordering::SeqCst);
     super::guard::ask_again();

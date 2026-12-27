@@ -3,6 +3,7 @@ pub mod admin;
 pub mod browse;
 pub mod calendar;
 pub mod discover;
+mod fit;
 pub mod home;
 pub mod img;
 pub mod issues;

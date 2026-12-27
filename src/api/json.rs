@@ -103,12 +103,12 @@ pub fn parse_day(raw: Option<&str>) -> Option<glib::DateTime> {
 /// "2024-05-01" or an ISO timestamp → "1 May 2024".
 pub fn pretty_date(raw: Option<&str>) -> Option<String> {
     let raw = raw.filter(|r| !r.trim().is_empty())?;
-    Some(local_date(raw).and_then(|d| d.format("%e %b %Y").ok()).map(|s| s.trim().to_string()).unwrap_or_else(|| raw.chars().take(10).collect()))
+    Some(local_date(raw).map(|d| crate::i18n::format_date(&d, "%e %b %Y")).unwrap_or_else(|| raw.chars().take(10).collect()))
 }
 
 pub fn pretty_datetime(raw: Option<&str>) -> Option<String> {
     let raw = raw.filter(|r| !r.trim().is_empty())?;
-    Some(local_date(raw).and_then(|d| d.format("%e %b %Y, %H:%M").ok()).map(|s| s.trim().to_string()).unwrap_or_else(|| raw.to_string()))
+    Some(local_date(raw).map(|d| crate::i18n::format_date(&d, "%e %b %Y, %H:%M")).unwrap_or_else(|| raw.to_string()))
 }
 
 /// "3 h ago" style text for an ISO timestamp.

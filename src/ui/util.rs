@@ -66,6 +66,7 @@ pub fn margins(w: &impl IsA<gtk::Widget>, top: i32, side: i32, bottom: i32) {
 
 pub fn button(text: &str, classes: &[&str]) -> gtk::Button {
     let b = gtk::Button::with_label(text);
+    crate::ui::fit::button(&b);
     for c in classes {
         b.add_css_class(c);
     }
@@ -83,6 +84,7 @@ pub fn icon_button(icon: &str, tooltip: &str) -> gtk::Button {
 pub fn icon_text_button(icon: &str, text: &str, classes: &[&str]) -> gtk::Button {
     let b = gtk::Button::new();
     b.set_child(Some(&adw::ButtonContent::builder().icon_name(icon).label(text).build()));
+    crate::ui::fit::button(&b);
     for c in classes {
         b.add_css_class(c);
     }
@@ -106,7 +108,8 @@ pub fn pill(text: &str, class: &str) -> gtk::Box {
     dot.add_css_class("ctrl-dot");
     dot.set_valign(gtk::Align::Center);
     b.append(&dot);
-    b.append(&gtk::Label::new(Some(&text.to_uppercase())));
+    // (Large text: more lines instead of a page wider than the screen.)
+    b.append(&gtk::Label::builder().label(text.to_uppercase()).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).xalign(0.0).build());
     b.set_halign(gtk::Align::Start);
     b
 }

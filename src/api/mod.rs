@@ -296,9 +296,14 @@ impl Api {
         }
         let text = resp.text().await.unwrap_or_default();
         if !(200..300).contains(&status) {
-            if status == 401 && persist && !cookie.is_empty() && !path.starts_with("/auth/") {
-                self.session_expired.store(true, Ordering::SeqCst);
-                poke_window();
+            if persist && !cookie.is_empty() && no_access(status, &text) && self.cookie() == cookie {
+                if path == "/auth/me" {
+                    crate::refused::remember(SIGN_IN, &crate::data::session::server().mark());
+                    self.session_expired.store(true, Ordering::SeqCst);
+                    poke_window();
+                } else {
+                    ask_who_i_am();
+                }
             }
             return Err(ApiError { code: status, message: error_message(status, &text) }.into());
         }
@@ -333,6 +338,31 @@ pub fn root_cause(e: &dyn std::error::Error) -> String {
     crate::plain::error(e)
 }
 
+/// The saved session, in refused.rs.
+pub const SIGN_IN: &str = "seerr";
+
+/// Seerr's own "no access": 403 with its JSON. It says that to everything that needs a sign-in once the session is over
+/// (never 401), and to what this user may not do. "Who am I" is open to every user: there it means the session. A proxy's
+/// or the Wi-Fi's page never counts. (The same in Overseerr 1.26 and 1.33, Jellyseerr 1.9 and 2.7, and Seerr.)
+fn no_access(status: u16, text: &str) -> bool {
+    status == 403 && serde_json::from_str::<Value>(text).is_ok_and(|j| j["status"] == 403 && j["error"].is_string())
+}
+
+/// After a "no access": is it the session? At most once in ten minutes, for a user may simply not be allowed to.
+fn ask_who_i_am() {
+    static LAST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+    {
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        if last.is_some_and(|t| t.elapsed().as_secs() < 600) {
+            return;
+        }
+        *last = Some(std::time::Instant::now());
+    }
+    crate::rt::rt().spawn(async {
+        let _ = get("/auth/me", &[]).await;
+    });
+}
+
 fn error_message(code: u16, text: &str) -> String {
     use crate::i18n::t;
     let msg = serde_json::from_str::<Value>(text).ok().and_then(|j| j.s("message").or_else(|| j.s("error")));
@@ -351,7 +381,8 @@ fn error_message(code: u16, text: &str) -> String {
         _ => m,
     });
     friendly.unwrap_or_else(|| match code {
-        401 => t("Not signed in").into(),
+        // (Seerr itself says 403, never 401.)
+        401 => t("Something else answered instead of Seerr. Is a proxy or this Wi-Fi asking you to sign in?").into(),
         403 => t("You don't have permission to do that").into(),
         404 => t("Not found").into(),
         _ => crate::i18n::f("Server answered HTTP {a0}", &[("a0", &code as &dyn std::fmt::Display)]),
@@ -477,6 +508,20 @@ mod redirect_tests {
             let (base, seen) = sent_on::server(status, &format!("{other}/new"), "{}");
             assert!(send(&base, Method::POST).await.is_err());
             assert!(seen.lock().unwrap().len() == 1 && there.lock().unwrap().is_empty());
+        }
+    }
+}
+
+#[cfg(test)]
+mod session_tests {
+    use super::*;
+
+    #[test]
+    fn only_seerrs_own_answer_is_about_the_session() {
+        let own = r#"{"status":403,"error":"You do not have permission to access this endpoint"}"#;
+        assert!(no_access(403, own));
+        for (status, text) in [(401, own), (401, "<html>Sign in</html>"), (403, "<html>Sign in</html>"), (403, "{}"), (403, ""), (403, r#"{"error":"access_denied"}"#), (500, r#"{"status":500,"error":"Please sign in."}"#)] {
+            assert!(!no_access(status, text), "{status} {text}");
         }
     }
 }

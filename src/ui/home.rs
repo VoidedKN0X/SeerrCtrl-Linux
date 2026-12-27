@@ -34,6 +34,8 @@ pub fn profile_button(win: &Window) -> gtk::Button {
         o.add_overlay(&dot);
     }
     let b = gtk::Button::builder().child(&o).css_classes(["flat", "circular", "profile-button"]).tooltip_text(t("You")).valign(gtk::Align::Center).build();
+    // (Else a screen reader says only the initials.)
+    b.update_property(&[gtk::accessible::Property::Label(t("You"))]);
     let w = win.clone();
     b.connect_clicked(move |_| w.push(&you::page(&w)));
     b

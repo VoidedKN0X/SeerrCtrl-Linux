@@ -1,4 +1,7 @@
 {
+"Signed out of Seerr": "Bei Seerr abgemeldet",
+"Your session ended, so no notifications arrive. Open SeerrCtrl to sign in again.": "Deine Sitzung ist abgelaufen, deshalb kommen keine Benachrichtigungen an. Öffne SeerrCtrl, um dich neu anzumelden.",
+"This sign-in can't be read any more. Sign in again.": "Diese Anmeldung kann nicht mehr gelesen werden. Melde dich neu an.",
 "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
 "TELEMETRY-FREE · LINUX · ARM64": "OHNE TELEMETRIE · LINUX · ARM64",
  "Can't read the keyring. Unlock it and try again.": "Der Schlüsselbund kann nicht gelesen werden. Entsperre ihn und versuche es erneut.",
