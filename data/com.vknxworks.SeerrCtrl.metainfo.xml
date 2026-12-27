@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.23" date="2026-12-27">
+      <description>
+        <p>SeerrCtrl now notices when your session on the server has ended, and asks you to sign in again; the checks in the background then stop and tell you once. Before, only the word of a proxy or of a Wi-Fi that wants a sign-in counted, and that signed you out although your session was still good (both found by reading the code). When a proxy or a Wi-Fi sign-in page answers instead of Seerr, the app says that. When a saved sign-in is damaged, the app says so. When the app lock comes on while your PIN is being checked or while "Turn off app lock" is still at work, the lock now stays on and the PIN is asked again; before, the lock could go off anyway (found by reading the code). Unlocking with your fingerprint: the app asks for your finger on every lock while it is in front, stops asking when you leave it, and tries once more when another program has the reader. When you leave Settings while it asks for your finger to turn this on, it stays off. After this update the app asks for your PIN once before your fingerprint opens it again. Short messages at the bottom are no longer broken inside a word, and long ones stay inside their frame. Dates are in your phone's language. With very large text, pages are no longer wider than the screen: long words go on a second line. Checked with a stand-in server on a Fairphone 6 and on a PC with the phone's system; the fingerprint only with a stand-in reader, not with a real finger. A real Seerr server hasn't been tried.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SeerrCtrl-Linux/releases/tag/v1.0.23</url>
+    </release>
     <release version="1.0.22" date="2026-12-26">
       <description>
         <p>With fingerprint unlock on, you can type your PIN while SeerrCtrl waits for your finger. Before, the number keys did nothing for up to 30 seconds. SeerrCtrl now says so when a setting can't be saved, for example because the phone's storage is full. Turning on fingerprint unlock asks for your PIN first. Turning the app lock on can't replace the PIN of a lock that is already on; that last part was checked by automatic tests only. Tried on the phone with a stand-in server and made-up data: a setting that couldn't be saved, the PIN while waiting for a finger, the app locking before the finger came, and the update from 1.0.21 with a PIN. The fingerprint parts were tried with a stand-in reader, not with a real finger.</p>
