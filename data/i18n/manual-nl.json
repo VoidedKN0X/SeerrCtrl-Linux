@@ -1,4 +1,8 @@
 {
+"The server's answer couldn't be read": "Het antwoord van de server kon niet gelezen worden",
+"Couldn't read the libraries": "Kan de bibliotheken niet lezen",
+"Not set": "Niet ingesteld",
+"Their permissions differ now. Replace each user's own with what is ticked here": "Hun rechten verschillen nu. Vervang die van elke gebruiker door wat hier is aangevinkt",
 "Signed out of Seerr": "Afgemeld bij Seerr",
 "Your session ended, so no notifications arrive. Open SeerrCtrl to sign in again.": "Je sessie is verlopen, dus er komen geen meldingen binnen. Open SeerrCtrl om opnieuw in te loggen.",
 "This sign-in can't be read any more. Sign in again.": "Deze aanmelding kan niet meer worden gelezen. Meld je opnieuw aan.",

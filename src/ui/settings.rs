@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::api::models::perm;
 use crate::api::{self, J};
@@ -315,7 +315,10 @@ pub fn push_setup(win: &Window) -> adw::NavigationPage {
                     let ep = ep.clone();
                     rt::spawn_local(async move {
                         // Read the current webhook first, so the question can say what gets replaced.
-                        let cur = rt::run(async { api::get("/settings/notifications/webhook", &[]).await }).await.unwrap_or(Value::Null);
+                        let cur = match rt::run(async { api::get("/settings/notifications/webhook", &[]).await }).await {
+                            Ok(v) => v,
+                            Err(e) => return util::toast(&util::err_text(&e)),
+                        };
                         let old_url = cur.o("options").s("webhookUrl");
                         let replaces = cur.b("enabled") && old_url.as_ref().map(|u| *u != ep).unwrap_or(false);
                         let body_text = if replaces { f("Seerr's Webhook agent already posts to {a0}. That address will be replaced by your push address, so whatever used it stops getting events from Seerr.", &[("a0", &old_url.clone().unwrap_or_default() as &dyn std::fmt::Display)]) } else { t("Seerr's Webhook agent will be turned on and post request and issue events to your push address on your ntfy server.").to_string() };

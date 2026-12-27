@@ -120,6 +120,14 @@ impl Form {
     pub fn value(&self) -> Value {
         self.obj.borrow().clone()
     }
+    /// The value to send, without what the server keeps itself or doesn't take.
+    pub fn value_without(&self, keys: &[&str]) -> Value {
+        let mut v = self.value();
+        if let Some(o) = v.as_object_mut() {
+            o.retain(|k, _| !keys.contains(&k.as_str()));
+        }
+        v
+    }
 }
 
 fn is_secret(key: &str) -> bool {
@@ -202,8 +210,9 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
             v => v.to_string(),
         };
         let mut items = ch.clone();
-        if !cur.is_empty() && !items.iter().any(|c| c.0 == cur) {
-            items.push((cur.clone(), cur.clone()));
+        // Without a chosen entry the row shows the first one by itself, as if the server had that.
+        if !items.iter().any(|c| c.0 == cur) {
+            items.push((cur.clone(), if cur.is_empty() { t("Not set").to_string() } else { cur.clone() }));
         }
         let labels: Vec<&str> = items.iter().map(|c| c.1.as_str()).collect();
         let row = adw::ComboRow::builder().title(label).model(&gtk::StringList::new(&labels)).sensitive(!ro).build();
@@ -213,10 +222,11 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
             row.set_subtitle(h);
         }
         let as_int = raw.is_number() || forced == "int";
-        let form = form.clone();
+        let (form, was) = (form.clone(), raw.clone());
         row.connect_selected_notify(move |r| {
             if let Some((v, _)) = items.get(r.selected() as usize) {
-                let val = if as_int { v.parse::<i64>().map(Value::from).unwrap_or_else(|_| Value::from(v.clone())) } else { Value::from(v.clone()) };
+                // Back to what the server has: exactly that, not a text made of it.
+                let val = if *v == cur { was.clone() } else if as_int { v.parse::<i64>().map(Value::from).unwrap_or_else(|_| Value::from(v.clone())) } else { Value::from(v.clone()) };
                 form.set(&p, val);
             }
         });

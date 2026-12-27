@@ -137,7 +137,8 @@ fn settings_form(title: &str, path: &'static str, spec: Spec, put: bool, regen: 
         let save = jsonform::save_button(&form, t("Save"));
         let f2 = form.clone();
         save.connect_clicked(move |_| {
-            let body = f2.value();
+            // Seerr refuses its own API key in the general settings ("read-only"), and keeps what isn't sent.
+            let body = if regen { f2.value_without(&["apiKey", "mediaServerType", "locale", "localLogin", "mediaServerLogin", "newPlexLogin", "defaultPermissions", "defaultQuotas"]) } else { f2.value() };
             let f3 = f2.clone();
             util::act(Some(t("Saved").into()), async move { if put { api::put(path, body).await } else { api::post(path, body).await } }, move |_| {
                 f3.saved();
@@ -160,15 +161,15 @@ fn users_settings() -> adw::NavigationPage {
     let slot = util::Slot::new();
     let reload: Rc<RefCell<Option<Rc<dyn Fn(bool)>>>> = Rc::new(RefCell::new(None));
     let rl = reload.clone();
-    let r = util::load(&slot, || async { api::get("/settings/main", &[]).await }, move |main| {
-        let mut q = main.o("defaultQuotas").clone();
-        if !q.is_object() {
-            q = json!({});
-        }
+    let get = || async {
+        let main = api::get("/settings/main", &[]).await?;
+        // (Without them, the page would show none, and save that. Seerr always names both quotas, "{}" when there is no limit.)
+        let quotas = &main["defaultQuotas"];
+        if main["defaultPermissions"].is_i64() && quotas["movie"].is_object() && quotas["tv"].is_object() { Ok(main) } else { Err(api::unread(200)) }
+    };
+    let r = util::load(&slot, get, move |main| {
+        let mut q = main["defaultQuotas"].clone();
         for k in ["movie", "tv"] {
-            if !q.o(k).is_object() {
-                q[k] = json!({});
-            }
             for f_ in ["quotaLimit", "quotaDays"] {
                 if q[k].get(f_).is_none() {
                     q[k][f_] = Value::Null;
@@ -214,12 +215,8 @@ fn users_settings() -> adw::NavigationPage {
         col.append(&save);
         let rl = rl.clone();
         save.connect_clicked(move |_| {
-            let mut body = main.clone();
-            if let Some(o) = form.value().as_object() {
-                for (k, v) in o {
-                    body[k] = v.clone();
-                }
-            }
+            // Only what this page shows: Seerr keeps the rest.
+            let mut body = form.value();
             body["defaultPermissions"] = json!(perms.get());
             let (f3, rl) = (form.clone(), rl.clone());
             util::act(Some(t("Saved").into()), async move { api::post("/settings/main", body).await }, move |_| {
@@ -245,17 +242,17 @@ fn media_server() -> adw::NavigationPage {
         let col = util::vbox(14);
         col.append(&util::label(t("Connection"), &["heading", "accent"]));
         let mut spec = Spec::default()
-            .hide(&["libraries", "machineId", "apiKey", "serverId"])
+            .hide(&["libraries", "machineId", "apiKey", "serverId", "serverID"])
             .labels(&[("ip", t("Hostname or IP")), ("useSsl", t("Use SSL")), ("urlBase", t("URL base")), ("externalHostname", t("External URL")), ("jellyfinForgotPasswordUrl", t("Forgot password URL")), ("webAppUrl", t("Web app URL"))]);
-        if ms != MediaServer::Plex {
-            spec = spec.read_only(&["name"]);
-        }
+        // (Seerr asks the media server itself for its name.)
+        spec = spec.read_only(&["name"]);
         let form = Form::new(data);
         col.append(&jsonform::fields(&form, &spec, ""));
         let save = jsonform::save_button(&form, t("Save connection"));
         let f2 = form.clone();
         save.connect_clicked(move |_| {
-            let body = f2.value();
+            // Only the connection: Seerr keeps the rest, and the libraries may have changed since this was read.
+            let body = f2.value_without(&["libraries", "name", "machineId", "serverId", "serverID", "apiKey"]);
             let f3 = f2.clone();
             util::act(Some(t("Saved").into()), async move { api::post(&format!("/settings/{key}"), body).await }, move |_| f3.saved());
         });
@@ -272,33 +269,46 @@ fn media_server() -> adw::NavigationPage {
             Rc::new(move || {
                 let (libs, scan_box, poll2) = (libs.clone(), scan_box.clone(), poll2.clone());
                 rt::spawn_local(async move {
-                    if let Ok(l) = rt::run(async move { api::get(&format!("/settings/{key}/library"), &[]).await }).await {
-                        // Rebuilt from scratch: remove every row.
-                        let mut rows = vec![];
-                        let mut i = 0;
-                        while let Some(r) = libs_row(&libs, i) {
-                            rows.push(r);
-                            i += 1;
-                        }
-                        for r in rows {
-                            libs.remove(&r);
-                        }
-                        for lib in js::arr(&l) {
-                            let name = lib.s("name").unwrap_or_default();
-                            let kind = lib.s("type").map(|t| js::humanize(&t)).unwrap_or_default();
-                            let id = lib.s("id").unwrap_or_default();
-                            let row = adw::SwitchRow::builder().title(glib::markup_escape_text(&name)).subtitle(kind).active(lib.b("enabled")).build();
-                            let pp = poll2.clone();
-                            row.connect_active_notify(move |r| {
-                                let (on, id, pp) = (r.is_active(), id.clone(), pp.clone());
-                                util::act(None, async move { api::put(&format!("/settings/{key}/library/{id}"), json!({"enabled": on})).await }, move |_| {
-                                    if let Some(p) = pp.borrow().clone() {
-                                        p();
+                    let read = rt::run(async move { api::libraries::read(key).await }).await;
+                    // Rebuilt from scratch: remove every row.
+                    let mut rows = vec![];
+                    let mut i = 0;
+                    while let Some(r) = libs_row(&libs, i) {
+                        rows.push(r);
+                        i += 1;
+                    }
+                    for r in rows {
+                        libs.remove(&r);
+                    }
+                    libs.set_sensitive(true);
+                    match read {
+                        Ok(l) => {
+                            for lib in &l {
+                                let name = lib.s("name").unwrap_or_default();
+                                let kind = lib.s("type").map(|t| js::humanize(&t)).unwrap_or_default();
+                                let id = lib.s("id").unwrap_or_default();
+                                let row = adw::SwitchRow::builder().title(glib::markup_escape_text(&name)).subtitle(kind).active(lib.b("enabled")).build();
+                                let (pp, group) = (poll2.clone(), libs.downgrade());
+                                row.connect_active_notify(move |r| {
+                                    let (on, id, pp) = (r.is_active(), id.clone(), pp.clone());
+                                    if let Some(g) = group.upgrade() {
+                                        g.set_sensitive(false);
                                     }
+                                    rt::spawn_local(async move {
+                                        if let Err(e) = rt::run(async move { api::libraries::set(key, &id, on).await }).await {
+                                            util::toast(&util::err_text(&e));
+                                        }
+                                        // Also after a refusal: the switches show what Seerr has.
+                                        let again = pp.borrow().clone();
+                                        if let Some(p) = again {
+                                            p();
+                                        }
+                                    });
                                 });
-                            });
-                            libs.add(&row);
+                                libs.add(&row);
+                            }
                         }
+                        Err(e) => libs.add(&adw::ActionRow::builder().use_markup(false).title(util::err_text(&e)).title_lines(0).build()),
                     }
                     // The full scan, followed every 2 seconds while it runs.
                     loop {
@@ -356,7 +366,7 @@ fn media_server() -> adw::NavigationPage {
         let pp = p.clone();
         sync.connect_clicked(move |_| {
             let pp = pp.clone();
-            util::act(Some(t("Libraries synced").into()), async move { api::post0(&format!("/settings/{key}/library/sync")).await }, move |_| pp());
+            util::act(Some(t("Libraries synced").into()), async move { api::libraries::sync(key).await }, move |_| pp());
         });
         col.append(&sync);
         col.append(&libs);
@@ -531,7 +541,7 @@ fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
                     let tb = util::button(t("Test"), &["pill"]);
                     let (f2, test2, d2) = (form.clone(), test.clone(), draw2.clone());
                     tb.connect_clicked(move |_| {
-                        let body = f2.value();
+                        let body = f2.value_without(&["id"]);
                         let (f3, test3, d3) = (f2.clone(), test2.clone(), d2.clone());
                         util::act(Some(f("Connected to {a0}", &[("a0", &label as &dyn std::fmt::Display)])), async move { api::post(&format!("/settings/{kind}/test"), body).await }, move |res| {
                             if let Some(u) = res.s("urlBase") {
@@ -556,7 +566,8 @@ fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
                     });
                     let (f2, pg2) = (form.clone(), pg.clone());
                     sb.connect_clicked(move |_| {
-                        let body = f2.value();
+                        // The number is in the address; in the body Seerr refuses it ("read-only").
+                        let body = f2.value_without(&["id"]);
                         let pg3 = pg2.clone();
                         util::act(Some(t("Saved").into()), async move { match id { None => api::post(&format!("/settings/{kind}"), body).await, Some(id) => api::put(&format!("/settings/{kind}/{id}"), body).await } }, move |_| pop(&pg3));
                     });
@@ -849,10 +860,9 @@ fn add_slider(reload: Rc<dyn Fn(bool)>) {
     d.set_child(Some(&tv));
     let d2 = d.clone();
     go.connect_clicked(move |_| {
-        d2.close();
         let body = json!({"type": kind.borrow().parse::<i64>().unwrap_or(13), "title": title.text().as_str(), "data": data.text().as_str(), "enabled": true});
         let r = reload.clone();
-        util::act(Some(t("Slider added").into()), async move { api::post("/settings/discover/add", body).await }, move |_| r(true));
+        util::save_in(&d2, &col, Some(t("Slider added").into()), async move { api::post("/settings/discover/add", body).await }, move |_| r(true));
     });
     util::present(&d);
 }
@@ -889,16 +899,11 @@ fn jobs() -> adw::NavigationPage {
                 let b = util::vbox(8);
                 b.append(&util::labelled(t("Cron schedule"), &e));
                 b.append(&util::label(t("Six fields: second minute hour day month weekday. Example: 0 */5 * * * * runs every 5 minutes."), &["caption"]));
-                let dlg = adw::AlertDialog::new(Some(&n2), None);
-                dlg.set_extra_child(Some(&b));
-                dlg.add_responses(&[("cancel", t("Cancel")), ("ok", t("Save"))]);
-                dlg.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
-                let (id3, rl3) = (id2.clone(), rl2.clone());
-                dlg.connect_response(None, move |_, r| {
-                    if r == "ok" {
-                        let (s, id4, rl4) = (e.text().trim().to_string(), id3.clone(), rl3.clone());
-                        util::act(Some(t("Schedule updated").into()), async move { api::post(&format!("/settings/jobs/{id4}/schedule"), json!({"schedule": s})).await }, move |_| again(&rl4));
-                    }
+                let (dlg, save) = util::save_sheet(&n2, &b);
+                let (id3, rl3, d2) = (id2.clone(), rl2.clone(), dlg.clone());
+                save.connect_clicked(move |_| {
+                    let (s, id4, rl4) = (e.text().trim().to_string(), id3.clone(), rl3.clone());
+                    util::save_in(&d2, &b, Some(t("Schedule updated").into()), async move { api::post(&format!("/settings/jobs/{id4}/schedule"), json!({"schedule": s})).await }, move |_| again(&rl4));
                 });
                 util::present(&dlg);
             });
@@ -1140,9 +1145,8 @@ fn overrides() -> adw::NavigationPage {
                 d.set_child(Some(&tv));
                 let (d2, rl3) = (d.clone(), rl2.clone());
                 save.connect_clicked(move |_| {
-                    d2.close();
                     let (body, rl4) = (form.value(), rl3.clone());
-                    util::act(Some(t("Rule saved").into()), async move { api::put(&format!("/overrideRule/{id}"), body).await }, move |_| {
+                    util::save_in(&d2, &c, Some(t("Rule saved").into()), async move { api::put(&format!("/overrideRule/{id}"), body).await }, move |_| {
                         if let Some(r) = rl4.borrow().clone() {
                             r(true);
                         }

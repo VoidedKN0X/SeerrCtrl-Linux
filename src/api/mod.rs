@@ -4,6 +4,7 @@
 //! one the web UI uses. The cookie only ever goes to the person's own server, never across a
 //! redirect, and plain http is only used after the person confirmed it's unencrypted.
 
+pub mod libraries;
 pub mod sent_on;
 pub mod dial;
 pub mod json;
@@ -307,11 +308,8 @@ impl Api {
             }
             return Err(ApiError { code: status, message: error_message(status, &text) }.into());
         }
-        let t = text.trim();
-        if t.is_empty() {
-            return Ok(Value::Null);
-        }
-        Ok(serde_json::from_str(t).unwrap_or_else(|_| Value::String(t.to_string())))
+        // ("Reset" of the sliders is a GET too, and answers with nothing.)
+        answer(&text, method == Method::GET && path != "/settings/discover/reset").ok_or_else(|| unread(status))
     }
 
     /// Bytes of an image on the person's own server (Seerr's image cache, avatars), with the cookie.
@@ -340,6 +338,23 @@ pub fn root_cause(e: &dyn std::error::Error) -> String {
 
 /// The saved session, in refused.rs.
 pub const SIGN_IN: &str = "seerr";
+
+/// The JSON in a good answer. What was asked for (`read`) must be in it: an empty answer or a page of something else in
+/// between isn't "no permissions" or "no settings", which would then be saved like that. A change may answer with nothing.
+fn answer(text: &str, read: bool) -> Option<Value> {
+    let t = text.trim();
+    match serde_json::from_str(t) {
+        Ok(Value::Null) | Err(_) if read => None,
+        Ok(v) => Some(v),
+        Err(_) if t.is_empty() => Some(Value::Null),
+        Err(_) => Some(Value::String(t.to_string())),
+    }
+}
+
+/// Seerr said yes, but what was asked for isn't in the answer.
+pub fn unread(code: u16) -> anyhow::Error {
+    ApiError { code, message: crate::i18n::t("The server's answer couldn't be read").into() }.into()
+}
 
 /// Seerr's own "no access": 403 with its JSON. It says that to everything that needs a sign-in once the session is over
 /// (never 401), and to what this user may not do. "Who am I" is open to every user: there it means the session. A proxy's
@@ -461,6 +476,17 @@ pub fn poke_window() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn an_answer_without_what_was_asked_for_is_not_nothing() {
+        use super::answer;
+        for bad in ["", "  ", "null", "<html></html>", "{\"a\":"] {
+            assert!(answer(bad, true).is_none(), "{bad}");
+            assert!(answer(bad, false).is_some(), "{bad}");
+        }
+        assert_eq!(answer("{\"permissions\": 32}", true).unwrap()["permissions"], 32);
+        assert_eq!(answer("[]", true).unwrap(), serde_json::json!([]));
+    }
+
     #[test]
     fn system_errors_are_said_in_words() {
         assert_eq!(crate::plain::cause("Network is unreachable (os error 101)"), "No network connection");

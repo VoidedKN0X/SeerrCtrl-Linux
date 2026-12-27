@@ -380,6 +380,45 @@ where
     });
 }
 
+/// What a sheet saves. It closes once Seerr took it; when Seerr refuses, it stays open with what was typed, and the
+/// reason shows on it. `body` is the sheet's content: it rests while Seerr answers.
+pub fn save_in<T, Fut>(d: &adw::Dialog, body: &impl IsA<gtk::Widget>, done: Option<String>, fut: Fut, on_ok: impl FnOnce(T) + 'static)
+where
+    T: Send + 'static,
+    Fut: Future<Output = anyhow::Result<T>> + Send + 'static,
+{
+    let (d, body) = (d.clone(), body.clone().upcast::<gtk::Widget>());
+    body.set_sensitive(false);
+    rt::spawn_local(async move {
+        match rt::run(fut).await {
+            Ok(v) => {
+                d.close();
+                on_ok(v);
+                if let Some(m) = done {
+                    toast(&m);
+                }
+            }
+            Err(e) => {
+                body.set_sensitive(true);
+                toast(&err_text(&e));
+            }
+        }
+    });
+}
+
+/// A sheet with a title, `col` in it and Save under that (gives back the sheet and its button).
+pub fn save_sheet(title: &str, col: &gtk::Box) -> (adw::Dialog, gtk::Button) {
+    margins(col, 6, 16, 16);
+    let save = button(t("Save"), &["suggested-action", "pill"]);
+    col.append(&save);
+    let d = adw::Dialog::builder().title(title).content_width(440).build();
+    let tv = adw::ToolbarView::new();
+    tv.add_top_bar(&adw::HeaderBar::new());
+    tv.set_content(Some(col));
+    d.set_child(Some(&tv));
+    (d, save)
+}
+
 /// A question with Cancel and one answer. `destructive` paints the answer red.
 pub fn confirm(heading: &str, body: Option<&str>, answer: &str, destructive: bool, then: impl Fn() + 'static) -> adw::AlertDialog {
     let d = adw::AlertDialog::new(Some(heading), body);
@@ -398,7 +437,11 @@ pub fn confirm(heading: &str, body: Option<&str>, answer: &str, destructive: boo
     d
 }
 
+/// Shows a sheet; a message shows on it while it's open.
 pub fn present(d: &impl IsA<adw::Dialog>) {
+    if !d.is::<adw::AlertDialog>() {
+        crate::ui::says::says(d.upcast_ref());
+    }
     if let Some(w) = Window::current() {
         d.present(Some(w.widget()));
     }
@@ -762,5 +805,13 @@ pub fn wrap_check(c: &gtk::CheckButton) {
         l.set_wrap(true);
         l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         l.set_xalign(0.0);
+    }
+}
+
+/// Before a part is built again: without this GTK gives the focus of a tapped button that goes to the first button of
+/// the page, and the page jumps there.
+pub fn let_go(part: &impl IsA<gtk::Widget>) {
+    if let Some(root) = part.root().filter(|r| r.focus().is_some_and(|w| w.is_ancestor(part))) {
+        root.set_focus(None::<&gtk::Widget>);
     }
 }

@@ -17,6 +17,7 @@ pub mod people;
 pub mod pull;
 pub mod requests;
 pub mod search;
+pub mod says;
 pub mod settings;
 pub mod setup;
 pub mod users;

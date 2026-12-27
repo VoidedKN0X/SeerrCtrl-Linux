@@ -44,6 +44,28 @@ pub mod perm {
         }
         if any { perms.iter().any(|p| value & p != 0) } else { perms.iter().all(|p| value & p != 0) }
     }
+
+    /// What several users all have now, or None when they differ (or one isn't known).
+    pub fn shared(each: &[Option<i64>]) -> Option<i64> {
+        let first = (*each.first()?)?;
+        each.iter().all(|e| *e == Some(first)).then_some(first)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        /// "Permissions for several users" writes the whole value to each of them: it starts from what they all have.
+        #[test]
+        fn several_users_start_from_what_they_all_have() {
+            use super::{shared, ADMIN};
+            assert_eq!(shared(&[Some(96), Some(96), Some(96)]), Some(96));
+            assert_eq!(shared(&[Some(0), Some(0)]), Some(0));
+            assert_eq!(shared(&[Some(32), Some(96)]), None);
+            assert_eq!(shared(&[Some(ADMIN), Some(32)]), None);
+            assert_eq!(shared(&[Some(32), None]), None);
+            assert_eq!(shared(&[None, None]), None);
+            assert_eq!(shared(&[]), None);
+        }
+    }
 }
 
 /// One editable permission with the ones nested under it (the web UI's tree).

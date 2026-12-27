@@ -207,13 +207,17 @@ pub fn issue_page(win: &Window, id: i64) -> adw::NavigationPage {
     let post: Rc<dyn Fn()> = {
         let (entry, r) = (entry.clone(), r.clone());
         Rc::new(move || {
-            let msg = entry.text().trim().to_string();
+            let sent = entry.text();
+            let msg = sent.trim().to_string();
             if msg.is_empty() {
                 return;
             }
             let (entry, r) = (entry.clone(), r.clone());
             util::act(None, async move { api::post(&format!("/issue/{id}/comment"), json!({"message": msg})).await }, move |_| {
-                entry.set_text("");
+                // What was typed while Seerr answered stays.
+                if entry.text() == sent {
+                    entry.set_text("");
+                }
                 r(true);
             });
         })
@@ -308,18 +312,15 @@ fn comment(c: &Value, reload: Rc<dyn Fn(bool)>) -> gtk::Widget {
                 let text = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).height_request(90).build();
                 text.add_css_class("text-area");
                 text.buffer().set_text(&msg);
-                let d = adw::AlertDialog::new(Some(t("Edit comment")), None);
-                d.set_extra_child(Some(&text));
-                d.add_responses(&[("cancel", t("Cancel")), ("ok", t("Save"))]);
-                d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
-                let r = r.clone();
-                d.connect_response(None, move |_, resp| {
-                    if resp == "ok" {
-                        let b = text.buffer();
-                        let m = b.text(&b.start_iter(), &b.end_iter(), false).trim().to_string();
-                        let r = r.clone();
-                        util::act(None, async move { api::put(&format!("/issueComment/{cid}"), json!({"message": m})).await }, move |_| r(true));
-                    }
+                let col = util::vbox(10);
+                col.append(&text);
+                let (d, save) = util::save_sheet(t("Edit comment"), &col);
+                let (r, d2) = (r.clone(), d.clone());
+                save.connect_clicked(move |_| {
+                    let b = text.buffer();
+                    let m = b.text(&b.start_iter(), &b.end_iter(), false).trim().to_string();
+                    let r = r.clone();
+                    util::save_in(&d2, &col, None, async move { api::put(&format!("/issueComment/{cid}"), json!({"message": m})).await }, move |_| r(true));
                 });
                 util::present(&d);
             });

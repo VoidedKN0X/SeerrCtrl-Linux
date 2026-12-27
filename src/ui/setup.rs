@@ -173,8 +173,11 @@ fn busy(s: &Setup, on: bool) {
 /// Talks to `base` with the given trust settings. Ok(None) when the server answered as Seerr.
 async fn probe(base: String, pin: String, allow_http: bool) -> Result<Option<Value>, anyhow::Error> {
     api::api().use_candidate(&base, &pin, allow_http);
-    let pubv = api::get("/settings/public", &[]).await?;
-    Ok(Some(pubv))
+    match api::get("/settings/public", &[]).await {
+        // It answers, but not with what Seerr says: [check_public] tells.
+        Err(e) if e.downcast_ref::<api::ApiError>().is_some_and(|a| (200..300).contains(&a.code)) => Ok(Some(Value::Null)),
+        r => r.map(Some),
+    }
 }
 
 fn check_public(s: &Rc<Setup>, pubv: Value) {

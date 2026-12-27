@@ -225,6 +225,12 @@ fn swipeable(card: gtk::Widget, r: &Value, on_decided: Rc<dyn Fn(bool)>, on_fail
     drag.set_touch_only(false);
     let id = r.i("id");
     let decided = Rc::new(Cell::new(false));
+    // A touch that was taken away (the lock page, another window) ends the drag too, but no finger was lifted there.
+    let cancelled = Rc::new(Cell::new(false));
+    let c = cancelled.clone();
+    drag.connect_drag_begin(move |_, _, _| c.set(false));
+    let c = cancelled.clone();
+    drag.connect_cancel(move |_, _| c.set(true));
     {
         let (card, bg, icon, lbl) = (card.clone(), bg.clone(), icon.clone(), lbl.clone());
         drag.connect_drag_update(move |g, dx, dy| {
@@ -253,7 +259,7 @@ fn swipeable(card: gtk::Widget, r: &Value, on_decided: Rc<dyn Fn(bool)>, on_fail
             card.set_margin_end(0);
             bg.set_opacity(0.0);
             let width = g.widget().map(|w| w.width()).unwrap_or(360) as f64;
-            if dx.abs() < width * 0.35 || decided.get() {
+            if dx.abs() < width * 0.35 || decided.get() || cancelled.get() {
                 return;
             }
             decided.set(true);
@@ -325,6 +331,36 @@ pub fn view(win: &Window, user_id: Option<i64>) -> gtk::Widget {
             }
         })
     };
+    // After a change to one request: the requests shown are read again in one go, and the page stays where it was.
+    let again: Rc<dyn Fn()> = {
+        let (st, redraw, filter, sort, mtype) = (st.clone(), redraw.clone(), filter.clone(), sort.clone(), mtype.clone());
+        Rc::new(move || {
+            st.gn.set(st.gn.get() + 1);
+            st.loading.set(true);
+            st.picked.borrow_mut().clear();
+            let q: Vec<(&'static str, String)> = crate::q!["take" => st.items.borrow().len().max(20), "skip" => 0, "filter" => filter.borrow(), "sort" => sort.borrow(), "mediaType" => mtype.borrow(), "requestedBy" => user_id.map(|u| u.to_string()).unwrap_or_default()];
+            let (st, redraw, g) = (st.clone(), redraw.clone(), st.gn.get());
+            rt::spawn_local(async move {
+                let r = rt::run(async move { api::get("/request", &q).await }).await;
+                if st.gn.get() != g {
+                    return;
+                }
+                st.loading.set(false);
+                match r {
+                    Ok(j) => {
+                        let items: Vec<Value> = j.a("results").to_vec();
+                        st.total.set(j.o("pageInfo").io("results").unwrap_or(items.len() as i64));
+                        st.items.replace(items);
+                    }
+                    Err(e) => util::toast(&util::err_text(&e)),
+                }
+                let draw = redraw.borrow().clone();
+                if let Some(d) = draw {
+                    d();
+                }
+            });
+        })
+    };
     let pending_ids = {
         let st = st.clone();
         move || st.items.borrow().iter().filter(|r| RequestStatus::of(r.i("status")) == RequestStatus::Pending).map(|r| r.i("id")).collect::<Vec<i64>>()
@@ -343,9 +379,10 @@ pub fn view(win: &Window, user_id: Option<i64>) -> gtk::Widget {
         })
     };
     let draw: Rc<dyn Fn()> = {
-        let (w, st, list, reset, filter, update_sel) = (win.clone(), st.clone(), list.clone(), reset.clone(), filter.clone(), update_sel.clone());
+        let (w, st, list, again, filter, update_sel) = (win.clone(), st.clone(), list.clone(), again.clone(), filter.clone(), update_sel.clone());
         let redraw2 = redraw.clone();
         Rc::new(move || {
+            util::let_go(&list);
             while let Some(c) = list.first_child() {
                 list.remove(&c);
                 crate::ui::release::removed(&c);
@@ -355,7 +392,7 @@ pub fn view(win: &Window, user_id: Option<i64>) -> gtk::Widget {
                 list.append(&util::label(t("Swipe a pending request right to approve, left to decline"), &["caption", "dim-label"]));
             }
             for r in &items {
-                let changed = reset.clone();
+                let changed = again.clone();
                 let c = card(&w, r, changed.clone());
                 if st.selecting.get() {
                     let row = util::hbox(6);

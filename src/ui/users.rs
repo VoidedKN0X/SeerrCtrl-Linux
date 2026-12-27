@@ -293,11 +293,19 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
         loading: Cell<bool>,
         gn: Cell<u32>,
         selected: RefCell<BTreeSet<i64>>,
+        /// What each user listed so far may do: a selected one can be out of the list again after a search.
+        perms: RefCell<std::collections::BTreeMap<i64, Option<i64>>>,
     }
-    let st = Rc::new(St { sort: RefCell::new("displayname".into()), users: RefCell::new(vec![]), total: Cell::new(-1), loading: Cell::new(false), gn: Cell::new(0), selected: RefCell::new(BTreeSet::new()) });
-    let edit_perms = util::button(t("Edit permissions"), &["suggested-action"]);
+    /// Seerr leaves out its owner and yourself without saying so when several users are changed: they can't be selected.
+    fn fixed(id: i64) -> bool {
+        id == 1 || id == session::user_id()
+    }
+    let st = Rc::new(St { sort: RefCell::new("displayname".into()), users: RefCell::new(vec![]), total: Cell::new(-1), loading: Cell::new(false), gn: Cell::new(0), selected: RefCell::new(BTreeSet::new()), perms: Default::default() });
+    let edit_perms = util::button(t("Edit permissions"), &["suggested-action", "pill"]);
     edit_perms.set_visible(false);
-    header.pack_end(&edit_perms);
+    // Under the list: in the bar at the top it left no room for the title, and with large text it broke up letter by letter.
+    util::margins(&edit_perms, 8, 16, 12);
+    col.append(&edit_perms);
     let draw_row: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
     let update_title: Rc<dyn Fn()> = {
         let (st, title, ep) = (st.clone(), title.clone(), edit_perms.clone());
@@ -330,6 +338,7 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
                 if selecting {
                     let cb = gtk::CheckButton::new();
                     cb.set_active(sel);
+                    cb.set_sensitive(!fixed(id));
                     cb.set_can_target(false);
                     row.add_prefix(&cb);
                 } else {
@@ -343,7 +352,7 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
                         let has = st2.selected.borrow().contains(&id);
                         if has {
                             st2.selected.borrow_mut().remove(&id);
-                        } else {
+                        } else if !fixed(id) {
                             st2.selected.borrow_mut().insert(id);
                         }
                         if let Some(r) = rd.borrow().clone() {
@@ -357,7 +366,7 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
                 lp.connect_pressed(move |g, _, _| {
                     crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
                     g.set_state(gtk::EventSequenceState::Claimed);
-                    if id != 1 && id != session::user_id() {
+                    if !fixed(id) {
                         st2.selected.borrow_mut().insert(id);
                         if let Some(r) = rd.borrow().clone() {
                             r();
@@ -394,6 +403,7 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
                 match r {
                     Ok(j) => {
                         for u in j.a("results") {
+                            st.perms.borrow_mut().insert(u.i("id"), u.io("permissions"));
                             if !st.users.borrow().iter().any(|x| x.i("id") == u.i("id")) {
                                 st.users.borrow_mut().push(u.clone());
                             }
@@ -463,20 +473,33 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
         edit_perms.connect_clicked(move |_| {
             let ids: Vec<i64> = st.selected.borrow().iter().cloned().collect();
             let n = ids.len() as i64;
-            let value = Rc::new(Cell::new(0i64));
+            // Saving writes the whole value to each of them: start from what they all have, so that one tick changes one thing.
+            let before = perm::shared(&ids.iter().map(|id| st.perms.borrow().get(id).copied().flatten()).collect::<Vec<_>>());
+            let value = Rc::new(Cell::new(before.unwrap_or(0)));
             let col = util::vbox(10);
             util::margins(&col, 6, 16, 16);
-            col.append(&permission_editor(value.clone(), true, Rc::new(|| {})));
             let save = util::button(t("Save"), &["suggested-action", "pill"]);
+            save.set_sensitive(false);
+            let changed: Rc<dyn Fn()> = {
+                let (save, value) = (save.clone(), value.clone());
+                Rc::new(move || if let Some(b) = before { save.set_sensitive(value.get() != b) })
+            };
+            col.append(&permission_editor(value.clone(), true, changed));
+            if before.is_none() {
+                let replace = gtk::CheckButton::new();
+                replace.set_child(Some(&util::label(t("Their permissions differ now. Replace each user's own with what is ticked here"), &[])));
+                let s2 = save.clone();
+                replace.connect_toggled(move |c| s2.set_sensitive(c.is_active()));
+                col.append(&replace);
+            }
             col.append(&save);
             let d = dialog_with(&pf(n, "Permissions for {n} user", "Permissions for {n} users", &[("n", &n as &dyn std::fmt::Display)]), &col, 600);
             let (st, r, d2, rd) = (st.clone(), r.clone(), d.clone(), rd.clone());
             save.connect_clicked(move |_| {
-                d2.close();
                 let ids = ids.clone();
                 let v = value.get();
                 let (st, r, rd) = (st.clone(), r.clone(), rd.clone());
-                util::act(Some(t("Permissions updated").into()), async move { api::put("/user", json!({"ids": ids, "permissions": v})).await }, move |_| {
+                util::save_in(&d2, &col, Some(t("Permissions updated").into()), async move { api::put("/user", json!({"ids": ids, "permissions": v})).await }, move |_| {
                     st.selected.borrow_mut().clear();
                     rd();
                     r();
@@ -903,7 +926,7 @@ fn notifications(id: i64) -> gtk::Widget {
 
 fn permissions(id: i64, read_only: bool) -> gtk::Widget {
     let slot = util::Slot::new();
-    util::load(&slot, move || async move { api::get(&format!("/user/{id}/settings/permissions"), &[]).await.map(|v| v.i("permissions")) }, move |initial| {
+    util::load(&slot, move || async move { api::get(&format!("/user/{id}/settings/permissions"), &[]).await?.io("permissions").ok_or_else(|| api::unread(200)) }, move |initial| {
         let col = util::vbox(10);
         util::margins(&col, 12, 16, 120);
         if read_only {

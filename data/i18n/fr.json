@@ -1,4 +1,8 @@
 {
+ "The server's answer couldn't be read": "La réponse du serveur n’a pas pu être lue",
+ "Couldn't read the libraries": "Impossible de lire les bibliothèques",
+ "Not set": "Non défini",
+ "Their permissions differ now. Replace each user's own with what is ticked here": "Leurs autorisations diffèrent pour l'instant. Remplacer celles de chaque utilisateur par celles cochées ici",
  "Signed out of Seerr": "Déconnecté de Seerr",
  "Your session ended, so no notifications arrive. Open SeerrCtrl to sign in again.": "Votre session a pris fin, aucune notification n'arrive donc. Ouvrez SeerrCtrl pour vous reconnecter.",
  "This sign-in can't be read any more. Sign in again.": "Cette connexion ne peut plus être lue. Reconnectez-vous.",
