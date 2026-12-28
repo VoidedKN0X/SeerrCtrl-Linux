@@ -79,6 +79,9 @@ pub fn app_id() -> &'static str {
 }
 
 fn main() -> glib::ExitCode {
+    // The main thread owns the main context from here on: a thread that is ready before run() starts would take it otherwise, and the app wouldn't open.
+    let context = gtk::glib::MainContext::default();
+    let _main = context.acquire();
     // No core dumps: they would hold keys and whatever is on screen.
     data::guard::harden_process();
     tracing_subscriber::fmt()

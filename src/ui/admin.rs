@@ -119,8 +119,8 @@ fn settings_form(title: &str, path: &'static str, spec: Spec, put: bool, regen: 
         let form = Form::new(data);
         let col = util::vbox(14);
         col.append(&jsonform::fields(&form, &spec, ""));
-        let row = util::hbox(8);
-        row.set_halign(gtk::Align::End);
+        // (Below each other when they don't fit beside each other: large text.)
+        let row = adw::WrapBox::builder().child_spacing(8).line_spacing(8).align(1.0).build();
         if regen {
             let b = util::button(t("Regenerate API key"), &["pill"]);
             let rl = rl.clone();

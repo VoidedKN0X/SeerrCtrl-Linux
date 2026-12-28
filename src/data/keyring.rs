@@ -26,7 +26,7 @@ mod test_store {
 
     pub fn ask(kind: &str, what: Secret) -> Result<Option<Vec<u8>>, ()> {
         let done = match what {
-            Secret::Get => return Ok(get(kind)),
+            Secret::Get | Secret::GetKey => return Ok(get(kind)),
             Secret::PutNew { .. } if get(kind).is_some() => true,
             Secret::Put { value, .. } | Secret::PutNew { value, .. } => set(kind, Some(&value)),
             Secret::Delete => set(kind, None),
@@ -64,6 +64,11 @@ use fake::ask;
 /// Ok(None): the keyring answered and has none. Err: it didn't answer (nothing may be concluded).
 pub async fn read(kind: &str) -> Result<Option<Vec<u8>>, ()> {
     ask(kind, Secret::Get).await
+}
+
+/// Like [read], for a key that is made once: with two, the first one, as it is the one in use.
+pub async fn read_key(kind: &str) -> Result<Option<Vec<u8>>, ()> {
+    ask(kind, Secret::GetKey).await
 }
 
 /// False: not saved.
@@ -105,14 +110,14 @@ pub mod fake {
 
     pub async fn ask(kind: &str, what: Secret) -> Result<Option<Vec<u8>>, ()> {
         with(|k| {
-            if k.silent || (k.read_only && !matches!(what, Secret::Get)) {
+            if k.silent || (k.read_only && !matches!(what, Secret::Get | Secret::GetKey)) {
                 return Err(());
             }
-            if !matches!(what, Secret::Get) {
+            if !matches!(what, Secret::Get | Secret::GetKey) {
                 k.writes += 1;
             }
             match what {
-                Secret::Get => return Ok(k.items.get(kind).cloned()),
+                Secret::Get | Secret::GetKey => return Ok(k.items.get(kind).cloned()),
                 Secret::Put { value, .. } => drop(k.items.insert(kind.into(), value)),
                 Secret::PutNew { value, .. } => drop(k.items.entry(kind.into()).or_insert(value)),
                 Secret::Delete => drop(k.items.remove(kind)),

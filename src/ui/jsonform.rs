@@ -329,6 +329,7 @@ pub fn save_button(form: &Rc<Form>, label: &str) -> gtk::Button {
     b.add_css_class("suggested-action");
     b.add_css_class("pill");
     b.set_halign(gtk::Align::End);
+    crate::ui::fit::button(&b);
     b.set_sensitive(form.dirty.get());
     let (b2, f2) = (b.clone(), Rc::downgrade(form));
     form.on_change(move || {
