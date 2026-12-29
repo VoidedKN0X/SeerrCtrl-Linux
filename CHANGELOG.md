@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.27 (2026-12-29)
+
+in "Upcoming", SeerrCtrl could close by itself: when you tapped two lists quickly after each other and went back before a slow server had answered both. That no longer happens. The page also shows only the list you tapped last; before, the list of an earlier tap could appear under it.
+
 ## v1.0.26 (2026-12-29)
 
 A long comment on an issue pushed "Save" out of reach, and on a phone on its side a job's new schedule could not be saved; both windows scroll now. A comment scrolls along while you type, and in a low window (the phone on its side, with the keyboard open) the title and filters scroll along with the list, the search field stands at the top, and the field you type in comes back into sight when you turn the phone. A request that is swiped slides whole; the cards waiting for approval have a small gap between them for that. Tested on a PC with the phone's system and a stand-in for the server, at normal and double text size; a long comment, and the update from 1.0.25 with PIN unlock, a new PIN and a restart were also checked on a Fairphone 6, the swipe only on the PC.
