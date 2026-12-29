@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2026-12-29)
+
+A long comment on an issue pushed "Save" out of reach, and on a phone on its side a job's new schedule could not be saved; both windows scroll now. A comment scrolls along while you type, and in a low window (the phone on its side, with the keyboard open) the title and filters scroll along with the list, the search field stands at the top, and the field you type in comes back into sight when you turn the phone. A request that is swiped slides whole; the cards waiting for approval have a small gap between them for that. Tested on a PC with the phone's system and a stand-in for the server, at normal and double text size; a long comment, and the update from 1.0.25 with PIN unlock, a new PIN and a restart were also checked on a Fairphone 6, the swipe only on the PC.
+
 ## v1.0.25 (2026-12-28)
 
 In large text, "Regenerate API key" and "Save" in the general settings stand below each other when they don't fit side by side, and long button texts such as "Save changes" take two lines. The key that protects the app PIN is now read back from the keyring with the same care everywhere, and with several entries the first one made counts. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in SeerrCtrl. Tested on a PC with the phone's system and on a Fairphone 6, both with a stand-in server: the settings in large text, saving them, and the update from 1.0.24 with an app PIN, a change of the PIN and a restart.
