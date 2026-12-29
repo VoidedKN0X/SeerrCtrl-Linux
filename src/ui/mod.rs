@@ -3,6 +3,7 @@ pub mod admin;
 pub mod browse;
 pub mod calendar;
 pub mod calm;
+pub mod inview;
 pub mod room;
 pub mod discover;
 mod fit;

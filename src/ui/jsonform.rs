@@ -301,6 +301,7 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 // The buffer isn't a widget (release.rs doesn't drop its handlers): drop them with the view.
                 crate::ui::release::on_close(&tv, { let b: gtk::glib::Object = tv.buffer().upcast(); move || unsafe { gtk::glib::gobject_ffi::g_signal_handlers_destroy(b.as_ptr()) } });
                 tv.buffer().connect_changed(move |buf| form.set(&p, Value::from(buf.text(&buf.start_iter(), &buf.end_iter(), false).to_string())));
+                crate::ui::util::follows_cursor(&tv);
                 b.append(&tv);
                 group.add(&b);
             } else if is_secret(key) {

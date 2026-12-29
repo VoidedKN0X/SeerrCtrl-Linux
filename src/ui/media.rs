@@ -1025,6 +1025,7 @@ pub fn report_issue(win: &Window, details: &Value, tv: bool) {
     }
     let text = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).height_request(100).build();
     text.add_css_class("text-area");
+    util::follows_cursor(&text);
     col.append(&util::labelled(t("What's wrong?"), &text));
     let err = util::label("", &["error"]);
     err.set_visible(false);

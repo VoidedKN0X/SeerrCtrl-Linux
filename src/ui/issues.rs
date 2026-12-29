@@ -312,6 +312,7 @@ fn comment(c: &Value, reload: Rc<dyn Fn(bool)>) -> gtk::Widget {
                 text.add_css_class("text-area");
                 text.buffer().set_text(&msg);
                 let col = util::vbox(10);
+                util::follows_cursor(&text);
                 col.append(&text);
                 let (d, save) = util::save_sheet(t("Edit comment"), &col);
                 let (r, d2) = (r.clone(), d.clone());
