@@ -289,6 +289,8 @@ fn render(win: &Window, kind: &str, id: i64, l: Loaded, reload: Rc<dyn Fn(bool)>
         col.append(&r);
     }
     let scroll = util::scroll(&util::clamp(&col));
+    // A tap on a long description doesn't jump to its end.
+    crate::ui::stays::stays(&scroll);
     let r = reload.clone();
     crate::ui::pull::on_pull(&scroll, move || r(true));
     scroll.upcast()
@@ -588,7 +590,7 @@ fn facts_card(d: &Value, tv: bool) -> Option<gtk::Widget> {
         vl.set_hexpand(true);
         vl.set_selectable(true);
         r.append(&vl);
-        list.append(&r);
+        list.append(&gtk::ListBoxRow::builder().child(&r).activatable(false).build());
     }
     Some(list.upcast())
 }

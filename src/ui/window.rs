@@ -54,6 +54,8 @@ impl Window {
         crate::ui::cover::install(&win, &eggs);
         // Typing in a question goes on when the window gets lower or is turned (calm.rs).
         crate::ui::calm::dialogs(&win);
+        // A page scrolls by finger from a text that can be marked (touchtext.rs).
+        crate::ui::touchtext::install(&win);
         crate::ui::inview::pages(&win);
         crate::ui::release::watch(&win, &nav);
         // With notifications on, closing the window keeps SeerrCtrl checking in the background.
