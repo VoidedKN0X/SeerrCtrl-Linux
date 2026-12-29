@@ -57,7 +57,9 @@ Part of the Ctrl series by VKNXWorks.
 - **Notifications** when your requests are approved, declined, failed or available and when your
   issues get replies or fixes; managers also get new requests with **Approve/Decline** buttons, and
   new issues. Checked every 15, 30 or 60 minutes, with **Check now**. SeerrCtrl keeps running in the
-  background for this (started at login) while notifications are on.
+  background for this (started at login) while notifications are on. With
+  [NtfyCtrl](https://github.com/VoidedKN0X/NtfyCtrl-Linux) installed and switched on, SeerrCtrl doesn't
+  keep running for this: NtfyCtrl's small service wakes it for each push or check.
 - **Instant notifications with ntfy**: SeerrCtrl subscribes to its own unguessable topic on ntfy.sh
   or your own ntfy server; Seerr's webhook posts to it, set up for you or by hand (address and
   payload with copy buttons), with a test push. Background checks keep running as the fallback.
@@ -82,16 +84,18 @@ Part of the Ctrl series by VKNXWorks.
   pictures, saved Discover page and notification state from the phone.
 - **Back up and restore settings** to a file: poster size, browsing and notification choices, never
   your server, sign-in, PIN or certificate.
-- **Ctrl Tonal look**, as in SeerrCtrl 1.19 for Android: every screen built from deep tones of one
-  colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one
-  tone above the background with icons in small tiles, the hero on Discover as a big number with no
-  box, Android's back bar on every sub screen, and the floating pill tab bar (see-through in the bar
-  tone; the selected tab on a soft accent pill with its name). Dark and light follow Phosh's
-  dark-style setting or your choice (System, Light, Dark, Pure black). **Colour from wallpaper** (on
-  by default) takes the tones from the phone's accent colour, otherwise from SeerrCtrl's sky blue;
-  **Reduce transparency** makes the tab bar solid. Switches and tabs tick through feedbackd. System
-  fonts only (the phone's monospace font for labels and figures). Poster size; tablet and landscape
-  layout with the tabs in the header.
+- **Ctrl Tonal look**, as in SeerrCtrl for Android: every screen built from deep tones of one colour
+  family (soft light ones in light mode), cards and settings lists as solid rounded blocks one tone
+  above the background with icons in small tiles, the hero on Discover as a big number with no box,
+  Android's back bar on every sub screen, and the floating pill tab bar (see-through in the bar tone;
+  the selected tab on a soft accent pill with its name). Dark and light follow Phosh's dark-style
+  setting or your choice (System, Light, Dark, Pure black). **Colour from wallpaper** (on by default)
+  takes the tones from the phone's accent colour, otherwise from SeerrCtrl's sky blue; **Reduce
+  transparency** makes the tab bar solid. System fonts only (the phone's monospace font for labels and
+  figures). Poster size; tablet and landscape layout with the tabs in the header.
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one when you hold
+  a user in the list to select several, and after a wrong PIN. They follow the phone's own feedback
+  setting (feedbackd): on silent nothing vibrates. The app has no switch of its own for them.
 - **A hidden easter egg**: tap the "Pending"/"Requested" button of a title that's already on its way
   three times.
 - **In English, Dutch, French or German**, following your phone's language.
@@ -132,7 +136,7 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-SeerrCtrl only talks to your own Seerr server (and, if you turn on push, your own ntfy server).
+SeerrCtrl only talks to your own Seerr server (and, if you turn on push, the ntfy server you choose).
 Profile pictures from Gravatar and Plex load only when you allow it. No analytics, no crash reports.
 Your sign-in stays in the phone's keyring. **Run in the background** (Settings › Notifications)
 decides whether SeerrCtrl keeps running after you close it: off, nothing of SeerrCtrl runs or starts
