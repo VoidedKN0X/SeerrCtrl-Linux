@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.29 (2026-12-29)
+
+"Regenerate API key" in the server settings now asks first, because everything that uses the old key stops working. The key there can now be shown with the eye and copied; before, it always stayed hidden. Text you typed on that page and hadn't saved yet stays when you make a new key.
+
 ## v1.0.28 (2026-12-29)
 
 A film or series page also scrolls when your finger starts on the description; before, that marked the text. Pulling down to refresh works from there too. The rows with facts no longer darken when you tap them, as they open nothing. With a mouse you can still mark the description. Scrolling by finger was tested on a PC with a simulated touch screen, not yet with a real finger on the phone.
