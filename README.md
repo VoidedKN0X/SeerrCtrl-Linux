@@ -136,11 +136,12 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-SeerrCtrl only talks to your own Seerr server (and, if you turn on push, the ntfy server you choose).
-Profile pictures from Gravatar and Plex load only when you allow it. No analytics, no crash reports.
-Your sign-in stays in the phone's keyring. **Run in the background** (Settings › Notifications)
-decides whether SeerrCtrl keeps running after you close it: off, nothing of SeerrCtrl runs or starts
-at login.
+SeerrCtrl only talks to your own Seerr server, to TMDB (image.tmdb.org) for posters and photos when your
+server doesn't keep them itself, to plex.tv while you sign in with Plex, and, if you turn on push, to
+the ntfy server you choose. Profile pictures from Gravatar and Plex load only when you allow it. No
+analytics, no crash reports. Your sign-in stays in the phone's keyring. **Run in the background**
+(Settings › Notifications) decides whether SeerrCtrl keeps running after you close it: off, nothing of
+SeerrCtrl runs or starts at login.
 
 ## Security
 
