@@ -176,7 +176,10 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         tv.add_top_bar(&head);
         // On its side the title scrolls away with the page.
         let fold = content.downcast_ref::<Fold>().cloned().unwrap_or_else(|| Fold::new(&util::vbox(0), content));
-        fold.head().prepend(&util::line(title, &["tab-title"]));
+        let big = util::line(title, &["tab-title"]);
+        // (With the keyboard open on a phone on its side the search field stands at the top.)
+        crate::ui::room::only_with(win.widget(), &big);
+        fold.head().prepend(&big);
         tv.set_content(Some(&fold));
         stack.add_titled_with_icon(&tv, Some(name), title, icon);
         switchers.push(sw);
