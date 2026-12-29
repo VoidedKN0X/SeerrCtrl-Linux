@@ -111,26 +111,40 @@ fn settings_form(title: &str, path: &'static str, spec: Spec, put: bool, regen: 
     let slot = util::Slot::new();
     let reload: Rc<RefCell<Option<Rc<dyn Fn(bool)>>>> = Rc::new(RefCell::new(None));
     let rl = reload.clone();
+    // What was typed and not saved yet, for the page that is drawn after a new key.
+    let keep: Rc<RefCell<Option<Value>>> = Rc::new(RefCell::new(None));
     let r = util::load(&slot, move || async move { api::get(path, &[]).await }, move |mut data| {
         // Seerr answers {} for a Tautulli it hasn't been told about yet: offer its fields anyway.
         if path == "/settings/tautulli" && data.as_object().is_some_and(|o| o.is_empty()) {
             data = serde_json::json!({"hostname": "", "port": 8181, "useSsl": false, "urlBase": "", "apiKey": "", "externalUrl": ""});
         }
+        let kept = keep.take();
+        let typed = kept.is_some();
+        if let Some(mut k) = kept {
+            k["apiKey"] = data["apiKey"].clone();
+            data = k;
+        }
         let form = Form::new(data);
+        form.dirty.set(typed);
         let col = util::vbox(14);
         col.append(&jsonform::fields(&form, &spec, ""));
         // (Below each other when they don't fit beside each other: large text.)
         let row = adw::WrapBox::builder().child_spacing(8).line_spacing(8).align(1.0).build();
         if regen {
             let b = util::button(t("Regenerate API key"), &["pill"]);
-            let rl = rl.clone();
+            let (rl, keep, form) = (rl.clone(), keep.clone(), Rc::downgrade(&form));
             b.connect_clicked(move |_| {
-                let rl = rl.clone();
-                util::act(Some(t("New API key generated").into()), async { api::post0("/settings/main/regenerate").await }, move |_| {
-                    if let Some(r) = rl.borrow().clone() {
-                        r(true);
-                    }
+                let (rl, keep, form) = (rl.clone(), keep.clone(), form.clone());
+                let d = util::confirm(t("Regenerate API key?"), Some(t("Everything that uses the old key stops working until you give it the new one.")), t("Regenerate"), true, move || {
+                    let (rl, keep, form) = (rl.clone(), keep.clone(), form.clone());
+                    util::act(Some(t("New API key generated").into()), async { api::post0("/settings/main/regenerate").await }, move |_| {
+                        keep.replace(form.upgrade().filter(|x| x.dirty.get()).map(|x| x.value()));
+                        if let Some(r) = rl.borrow().clone() {
+                            r(true);
+                        }
+                    });
                 });
+                d.set_default_response(Some("cancel"));
             });
             row.append(&b);
         }

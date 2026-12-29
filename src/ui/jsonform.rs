@@ -305,7 +305,9 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 b.append(&tv);
                 group.add(&b);
             } else if is_secret(key) {
-                let row = adw::PasswordEntryRow::builder().title(label).text(text).sensitive(!ro).build();
+                let row = adw::PasswordEntryRow::builder().title(label).text(text).build();
+                // (Read-only, but the eye still shows it, and it can be copied.)
+                row.set_editable(!ro);
                 let form = form.clone();
                 row.connect_changed(move |e| form.set(&p, Value::from(e.text().to_string())));
                 group.add(&row);
