@@ -109,6 +109,12 @@ pub fn profile(win: &Window, id: i64) -> adw::NavigationPage {
             if me || session::can_any(&[perm::MANAGE_REQUESTS, perm::REQUEST_VIEW]) {
                 let r = requests::view(&w, Some(id));
                 r.set_vexpand(true);
+                if let Some(fold) = r.downcast_ref::<crate::ui::fold::Fold>() {
+                    // On its side who it is and the numbers scroll along with the requests.
+                    col.set_margin_bottom(12);
+                    fold.head().prepend(&col);
+                    return r;
+                }
                 col.append(&r);
             }
             col.upcast()

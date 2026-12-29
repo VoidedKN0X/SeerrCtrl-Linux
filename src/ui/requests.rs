@@ -221,6 +221,22 @@ fn swipeable(card: gtk::Widget, r: &Value, on_decided: Rc<dyn Fn(bool)>, on_fail
     ov.set_child(Some(&bg));
     ov.add_overlay(&card);
     ov.set_measure_overlay(&card, true);
+    ov.set_overflow(gtk::Overflow::Hidden);
+    // How far the card is pushed aside. It keeps its size, so its text and the cards below stay as they are. (Also at rest it gets
+    // its place from here: by itself it would be higher than that and cover the gap to the next card.)
+    let aside = Rc::new(Cell::new(0));
+    {
+        let (card, aside) = (card.clone(), aside.clone());
+        ov.connect_get_child_position(move |ov, w| (*w == card).then(|| gtk::gdk::Rectangle::new(aside.get(), 0, ov.width(), ov.height())));
+    }
+    let push = {
+        let ov = ov.downgrade();
+        move |x: i32| {
+            if let Some(ov) = ov.upgrade().filter(|_| aside.replace(x) != x) {
+                ov.queue_allocate();
+            }
+        }
+    };
     let drag = gtk::GestureDrag::new();
     drag.set_touch_only(false);
     let id = r.i("id");
@@ -230,19 +246,21 @@ fn swipeable(card: gtk::Widget, r: &Value, on_decided: Rc<dyn Fn(bool)>, on_fail
     let c = cancelled.clone();
     drag.connect_drag_begin(move |_, _, _| c.set(false));
     let c = cancelled.clone();
-    drag.connect_cancel(move |_, _| c.set(true));
+    let back = push.clone();
+    drag.connect_cancel(move |_, _| {
+        c.set(true);
+        back(0);
+    });
     {
-        let (card, bg, icon, lbl) = (card.clone(), bg.clone(), icon.clone(), lbl.clone());
+        let (push, bg, icon, lbl) = (push.clone(), bg.clone(), icon.clone(), lbl.clone());
         drag.connect_drag_update(move |g, dx, dy| {
-            if g.current_sequence().is_some() && dx.abs() > 14.0 && dx.abs() > dy.abs() * 1.5 {
+            if dx.abs() > 14.0 && dx.abs() > dy.abs() * 1.5 {
                 g.set_state(gtk::EventSequenceState::Claimed);
             } else if dy.abs() > 14.0 && dy.abs() > dx.abs() {
                 g.set_state(gtk::EventSequenceState::Denied);
                 return;
             }
-            let x = dx as i32;
-            card.set_margin_start(x.max(0));
-            card.set_margin_end((-x).max(0));
+            push(dx as i32);
             let approve = dx > 0.0;
             bg.set_opacity((dx.abs() / 80.0).min(1.0));
             bg.set_halign(if approve { gtk::Align::Start } else { gtk::Align::End });
@@ -253,10 +271,9 @@ fn swipeable(card: gtk::Widget, r: &Value, on_decided: Rc<dyn Fn(bool)>, on_fail
         });
     }
     {
-        let (card, bg) = (card.clone(), bg.clone());
+        let bg = bg.clone();
         drag.connect_drag_end(move |g, dx, _| {
-            card.set_margin_start(0);
-            card.set_margin_end(0);
+            push(0);
             bg.set_opacity(0.0);
             let width = g.widget().map(|w| w.width()).unwrap_or(360) as f64;
             if dx.abs() < width * 0.35 || decided.get() || cancelled.get() {
@@ -579,9 +596,8 @@ pub fn view(win: &Window, user_id: Option<i64>) -> gtk::Widget {
     util::on_near_end(&scroll, move || lm());
     let r = reset.clone();
     crate::ui::pull::on_pull(&scroll, move || r());
-    col.append(&scroll);
     load_more();
-    col.upcast()
+    crate::ui::fold::Fold::new(&col, &scroll).upcast()
 }
 
 /// Compact request row on a title's page (no poster).

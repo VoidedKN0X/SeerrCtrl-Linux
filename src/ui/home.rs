@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 
+use crate::ui::fold::Fold;
 use crate::api::models::perm;
 use crate::api::{self, J};
 use crate::data::session;
@@ -146,6 +147,7 @@ fn fit_selected_label(bar: &gtk::Box, parts: &[(&'static str, gtk::Button, gtk::
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
+    stack.set_vhomogeneous(false);
     let show_issues = session::can_any(&[perm::MANAGE_ISSUES, perm::VIEW_ISSUES, perm::CREATE_ISSUES]);
     let mut tabs: Vec<(&'static str, &'static str, &'static str, gtk::Widget)> = vec![
         ("discover", t("Discover"), "seerr-compass-symbolic", discover::view(win)),
@@ -170,11 +172,12 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         top.append(&sw);
         top.append(&profile_button(win));
         head.append(&top);
-        let tl = util::line(title, &["tab-title"]);
-        head.append(&tl);
         let tv = adw::ToolbarView::new();
         tv.add_top_bar(&head);
-        tv.set_content(Some(content));
+        // On its side the title scrolls away with the page.
+        let fold = content.downcast_ref::<Fold>().cloned().unwrap_or_else(|| Fold::new(&util::vbox(0), content));
+        fold.head().prepend(&util::line(title, &["tab-title"]));
+        tv.set_content(Some(&fold));
         stack.add_titled_with_icon(&tv, Some(name), title, icon);
         switchers.push(sw);
     }
@@ -207,6 +210,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         });
     }
     overlay.add_overlay(&bar);
+    crate::ui::room::bar(win.widget(), &bar);
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
     wide.add_setter(&bar, "visible", Some(&false.to_value()));
     for sw in &switchers {

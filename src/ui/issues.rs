@@ -159,13 +159,12 @@ pub fn view(win: &Window) -> gtk::Widget {
     });
     chips.push(changed.upcast());
     col.append(&util::chip_row(&chips));
-    col.append(&scroll);
     let lm = load_more.clone();
     util::on_near_end(&scroll, move || lm());
     let r = reset.clone();
     crate::ui::pull::on_pull(&scroll, move || r());
     load_more();
-    col.upcast()
+    crate::ui::fold::Fold::new(&col, &scroll).upcast()
 }
 
 pub fn issue_page(win: &Window, id: i64) -> adw::NavigationPage {

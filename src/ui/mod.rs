@@ -2,8 +2,11 @@
 pub mod admin;
 pub mod browse;
 pub mod calendar;
+pub mod calm;
+pub mod room;
 pub mod discover;
 mod fit;
+pub mod fold;
 pub mod home;
 pub mod img;
 pub mod issues;

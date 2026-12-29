@@ -119,12 +119,13 @@ pub fn view(win: &Window) -> gtk::Widget {
         kind.replace(k);
         r();
     });
-    col.append(&util::chip_row(&chips));
-    col.append(&results);
+    let chips = util::chip_row(&chips);
+    crate::ui::room::only_with(win.widget(), &chips);
+    col.append(&chips);
     let r = run.clone();
     entry.connect_search_changed(move |_| r());
     let r = run.clone();
     entry.connect_activate(move |_| r());
     run();
-    col.upcast()
+    crate::ui::fold::Fold::new(&col, &results).upcast()
 }

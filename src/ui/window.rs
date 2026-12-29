@@ -50,8 +50,10 @@ impl Window {
         toasts.set_child(Some(&nav));
         let eggs = gtk::Overlay::new();
         eggs.set_child(Some(&toasts));
-        let win = adw::ApplicationWindow::builder().application(app).title("SeerrCtrl").default_width(420).default_height(860).width_request(360).height_request(294).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("SeerrCtrl").default_width(420).default_height(860).width_request(360).height_request(140).build();
         crate::ui::cover::install(&win, &eggs);
+        // Typing in a question goes on when the window gets lower or is turned (calm.rs).
+        crate::ui::calm::dialogs(&win);
         crate::ui::release::watch(&win, &nav);
         // With notifications on, closing the window keeps SeerrCtrl checking in the background.
         win.connect_close_request(|w| {
@@ -128,6 +130,7 @@ impl Window {
         let page = p.downgrade();
         gtk::glib::idle_add_local_once(move || {
             if let Some(r) = page.upgrade().and_then(|p| p.root())
+                && r.downcast_ref::<adw::ApplicationWindow>().is_none_or(|w| w.visible_dialog().is_none())
                 && r.focus().is_some_and(|f| f.is::<gtk::Text>() || f.is::<gtk::Label>() || f.is::<gtk::TextView>())
             {
                 r.set_focus(None::<&gtk::Widget>);
