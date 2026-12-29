@@ -728,7 +728,7 @@ fn sliders() -> adw::NavigationPage {
             Rc::new(move || {
                 lb.remove_all();
                 let n = items.borrow().len();
-                let redraw = draw2.borrow().clone().unwrap();
+                let Some(redraw) = draw2.borrow().clone() else { return };
                 for (i, s) in items.borrow().iter().enumerate() {
                     let kind = slider_name(s.i("type"));
                     let title = s.s("title").or_else(|| kind.map(str::to_string)).unwrap_or_else(|| t("Slider").into());

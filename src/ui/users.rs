@@ -225,7 +225,7 @@ pub fn permission_editor(value: Rc<Cell<i64>>, enabled: bool, on_change: Rc<dyn 
             }
             let v = value.get();
             let admin = v & perm::ADMIN != 0;
-            let redraw = draw.borrow().clone().unwrap();
+            let Some(redraw) = draw.borrow().clone() else { return };
             let row = |name: &str, desc: &str, bit: i64, checked: bool, sens: bool, depth: i32| {
                 let r = util::hbox(8);
                 r.set_margin_start(depth * 28);

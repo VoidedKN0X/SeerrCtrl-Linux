@@ -191,7 +191,8 @@ pub fn page(win: &Window) -> adw::NavigationPage {
                 body.remove(&c);
                 crate::ui::release::removed(&c);
             }
-            let redraw = draw2.borrow().clone().unwrap();
+            // (None: the screen was closed, and this is a late answer.)
+            let Some(redraw) = draw2.borrow().clone() else { return };
             let (y, m) = month.get();
             let all = events.borrow().clone();
             let mut by_day: BTreeMap<(i32, i32, i32), Vec<Event>> = BTreeMap::new();
@@ -341,13 +342,21 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let content = util::scroll(&util::clamp(&body));
     let reload: Rc<dyn Fn()> = {
         let (slot, source, events, d, content, selected) = (slot.clone(), source.clone(), events.clone(), d.clone(), content.clone(), selected.clone());
+        // Only the answer to the last tap counts, whichever comes last.
+        let last = Rc::new(Cell::new(0u64));
         Rc::new(move || {
+            let n = last.get() + 1;
+            last.set(n);
             slot.loading();
             selected.set(None);
             let (src, region, me) = (source.borrow().clone(), session::streaming_region(), session::user_id());
-            let (slot, events, d, content) = (slot.clone(), events.clone(), d.clone(), content.clone());
+            let (slot, events, d, content, last) = (slot.clone(), events.clone(), d.clone(), content.clone(), last.clone());
             rt::spawn_local(async move {
-                match rt::run(load(src, region, me)).await {
+                let answer = rt::run(load(src, region, me)).await;
+                if last.get() != n {
+                    return;
+                }
+                match answer {
                     Ok(e) => {
                         events.replace(e);
                         d();
