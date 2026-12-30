@@ -492,6 +492,12 @@ where
     });
 }
 
+/// The top bar of a sheet: a long title goes over two lines (GTK's own cuts it off with "…").
+pub fn sheet_bar(title: &str) -> adw::HeaderBar {
+    let l = gtk::Label::builder().label(title).justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build();
+    adw::HeaderBar::builder().title_widget(&super::title_slot::Slot::around(&l)).build()
+}
+
 /// A sheet with a title, `col` in it and Save under that (gives back the sheet and its button).
 pub fn save_sheet(title: &str, col: &gtk::Box) -> (adw::Dialog, gtk::Button) {
     margins(col, 6, 16, 16);
@@ -499,7 +505,7 @@ pub fn save_sheet(title: &str, col: &gtk::Box) -> (adw::Dialog, gtk::Button) {
     col.append(&save);
     let d = adw::Dialog::builder().title(title).content_width(440).build();
     let tv = adw::ToolbarView::new();
-    tv.add_top_bar(&adw::HeaderBar::new());
+    tv.add_top_bar(&sheet_bar(title));
     // As high as what's in it; what doesn't fit scrolls (a long comment pushed Save off the screen).
     let page = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).child(col).build();
     tv.set_content(Some(&page));

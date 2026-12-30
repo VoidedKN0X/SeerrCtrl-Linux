@@ -273,7 +273,7 @@ pub fn permission_editor(value: Rc<Cell<i64>>, enabled: bool, on_change: Rc<dyn 
 fn dialog_with(title: &str, child: &impl IsA<gtk::Widget>, height: i32) -> adw::Dialog {
     let d = adw::Dialog::builder().title(title).content_width(480).content_height(height).build();
     let tv = adw::ToolbarView::new();
-    tv.add_top_bar(&adw::HeaderBar::new());
+    tv.add_top_bar(&util::sheet_bar(title));
     tv.set_content(Some(&util::scroll(child)));
     d.set_child(Some(&tv));
     d
