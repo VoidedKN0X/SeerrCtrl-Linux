@@ -363,6 +363,7 @@ async fn slow(var: &str) {
 }
 
 async fn check_pin(pin: &str, still: impl Fn() -> bool) -> PinResult {
+    super::guard::ask_again();
     if lockout_remaining() > 0.0 {
         return PinResult::LockedOut;
     }

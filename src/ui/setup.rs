@@ -126,6 +126,9 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     url.connect_activate(move |_| connect(&s2));
     let s2 = s.clone();
     url.connect_changed(move |_| s2.error.set_visible(false));
+    if session::damaged() {
+        say(&s, Some(t("This sign-in can't be read any more. Sign in again.")));
+    }
     let (p, header) = util::page("SeerrCtrl", &stack);
     header.set_show_title(false);
     let back = util::square("go-previous-symbolic", t("Back"));

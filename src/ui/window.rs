@@ -272,9 +272,6 @@ impl Window {
         if crate::data::reset::take_notice() {
             self.toast(t("SeerrCtrl was reset, but couldn't log out at the server. The old sign-in may work there until it expires."));
         }
-        if session::damaged() {
-            self.toast(t("This sign-in can't be read any more. Sign in again."));
-        }
     }
 
     /// Signed in (or unlocked for the first time): the server's settings, the tabs.

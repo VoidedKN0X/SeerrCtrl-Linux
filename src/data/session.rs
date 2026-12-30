@@ -28,6 +28,8 @@ pub struct Server {
     pub plex_client_id: String,
     /// A random number of this sign-in, new with each: what refused.rs knows it by (the session is only in the keyring).
     pub login_id: String,
+    /// The keyring had this sign-in, and nobody logged out: when it has none any more, the sign-in page says so.
+    pub kept: bool,
 }
 
 impl Server {
@@ -151,12 +153,26 @@ pub async fn load() -> bool {
     let (at, was_open) = (lock::locks(), lock::is_open());
     let cookie = if lock::is_sealed(&raw) { lock::open(&raw) } else { Some(raw.clone()) };
     // (Locked meanwhile: then it's only not to be read now.)
-    let damaged = !s.base_url.is_empty() && cookie.is_none() && was_open && lock::is_open() && lock::locks() == at;
+    let gone = raw.is_empty() && s.kept;
+    let damaged = !s.base_url.is_empty() && (gone || cookie.is_none() && was_open && lock::is_open() && lock::locks() == at);
+    if !raw.is_empty() {
+        note_kept(true);
+    }
     DAMAGED.store(damaged, Ordering::SeqCst);
     CONFIGURED.store(!s.base_url.is_empty() && !raw.is_empty() && !damaged, Ordering::SeqCst);
     let cookie = cookie.unwrap_or_default();
     api::api().reload(&s.base_url, &cookie, &s.pinned_cert, s.http_ack);
     true
+}
+
+/// Whether the keyring keeps a sign-in for the server ([Server::kept]).
+fn note_kept(on: bool) {
+    let mut s = server();
+    if s.kept != on && !s.base_url.is_empty() {
+        s.kept = on;
+        // (Not saved: then the sign-in page only doesn't say why.)
+        let _ = save_server(&s);
+    }
 }
 
 /// Writes [v], sealed or not. False: not saved; what was there stays.
@@ -171,6 +187,7 @@ async fn store(v: &str, seal: bool) -> bool {
     if ok {
         SEALED.store(seal, Ordering::SeqCst);
         let _ = std::fs::remove_file(stale());
+        note_kept(true);
     }
     ok
 }
@@ -300,6 +317,7 @@ pub async fn clear_session() {
     let _one = ONE.lock().await;
     // Noted first: one the keyring doesn't let go of now is never used again.
     let _ = super::guard::write_private(&stale(), b"1");
+    note_kept(false);
     if keyring::delete("session").await {
         let _ = std::fs::remove_file(stale());
     }
@@ -437,8 +455,16 @@ mod tests {
         clear_session().await;
         with(|k| k.silent = false);
         assert_eq!(item("session"), "cookie-1");
-        assert!(load().await && !configured());
+        assert!(load().await && !configured() && !damaged());
         assert_eq!(item("session"), "");
+        // A sign-in that went from the keyring without logging out isn't the same as none.
+        assert!(save_server(&Server { base_url: "https://seerr.example.org".into(), ..Default::default() }));
+        with(|k| k.items.insert("session".into(), b"cookie-2".to_vec()));
+        assert!(load().await && configured() && server().kept);
+        with(|k| k.items.remove("session"));
+        assert!(load().await && !configured() && damaged());
+        clear_session().await;
+        assert!(load().await && !damaged() && !server().kept);
         // A damaged file: what can still be read is used, and the file as it was is kept.
         std::fs::write(path(), r#"{"base_url":"https://seerr.example.org","http_ack":"?"}"#).unwrap();
         assert_eq!((server().base_url.as_str(), server().http_ack), ("https://seerr.example.org", false));
