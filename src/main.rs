@@ -47,7 +47,7 @@ mod haptic;
 mod i18n;
 #[allow(dead_code)]
 mod intact;
-mod jpegxl;
+mod picsize;
 mod notify;
 mod ntfyctrl;
 mod refused;

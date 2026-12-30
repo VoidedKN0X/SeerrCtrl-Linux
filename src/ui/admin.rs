@@ -513,6 +513,7 @@ fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
                             ("activeAnimeDirectory", t("Anime root folder")), ("activeLanguageProfileId", t("Language profile")), ("activeAnimeLanguageProfileId", t("Anime language profile")),
                             ("tags", t("Tag IDs")), ("animeTags", t("Anime tag IDs")), ("externalUrl", t("External URL")), ("syncEnabled", t("Enable scan")),
                             ("preventSearch", t("Don't search on add")), ("tagRequests", t("Tag requests with the user")), ("enableSeasonFolders", t("Season folders")),
+                            ("minimumAvailability", t("Minimum availability")),
                         ])
                         .help("activeProfileId", if tr.is_none() { t("Test the connection to pick from the server's profiles") } else { "" })
                         .types(&[("tags", "intlist"), ("animeTags", "intlist"), ("activeProfileId", "int"), ("activeAnimeProfileId", "int"), ("activeLanguageProfileId", "int"), ("activeAnimeLanguageProfileId", "int")])

@@ -163,7 +163,7 @@ async fn poster_and_title(kind: &str, tmdb: i64) -> (String, Option<Vec<u8>>) {
     let title = d.as_ref().and_then(|d| d.s("title").or_else(|| d.s("name"))).unwrap_or_else(|| if kind == "tv" { t("A series").into() } else { t("A movie").into() });
     let poster = match d.as_ref().and_then(|d| session::tmdb(d.s("posterPath").as_deref(), "w185")) {
         // (The phone's shell reads it: only what may go to a reader.)
-        Some(url) => api::api().image_bytes(&url).await.ok().filter(|b| crate::jpegxl::opens(b)),
+        Some(url) => api::api().image_bytes(&url).await.ok().filter(|b| crate::picsize::sent_opens(b)),
         None => None,
     };
     (title, poster)
