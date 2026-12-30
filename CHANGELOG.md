@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.30 (2026-12-30)
+
+"Reset" on the page with the Discover sliders now asks first, because it changes the Discover page for everyone on the server and deletes sliders you added. A damaged picture from the server could make the app stop responding; now its place stays empty and the app keeps working (seen on a PC with the phone's system, not on a phone). With large text, the chosen value of a setting now stands under its name instead of "…", page titles and a person's name take more lines, and a person's page no longer gets wider than the screen. The page for your PIN starts at the top when the phone is on its side. When the phone doesn't confirm that it's you after "Forgot PIN?", the app now says that nothing was deleted.
+
 ## v1.0.29 (2026-12-29)
 
 "Regenerate API key" in the server settings now asks first, because everything that uses the old key stops working. The key there can now be shown with the eye and copied; before, it always stayed hidden. Text you typed on that page and hadn't saved yet stays when you make a new key.
