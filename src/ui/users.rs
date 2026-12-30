@@ -133,6 +133,7 @@ pub fn watchlist(_win: &Window, user: i64) -> adw::NavigationPage {
 pub fn blocklist(win: &Window) -> adw::NavigationPage {
     let col = util::vbox(0);
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search blocklist")).build();
+    crate::ui::hint::fits(&search);
     search.set_search_delay(350);
     util::margins(&search, 8, 16, 8);
     col.append(&util::clamp(&search));
@@ -281,6 +282,7 @@ fn dialog_with(title: &str, child: &impl IsA<gtk::Widget>, height: i32) -> adw::
 pub fn users_page(win: &Window) -> adw::NavigationPage {
     let col = util::vbox(0);
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search users")).build();
+    crate::ui::hint::fits(&search);
     search.set_search_delay(300);
     util::margins(&search, 8, 16, 8);
     col.append(&util::clamp(&search));
@@ -477,6 +479,11 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
         sort_btn.set_tooltip_text(Some(t("Sort")));
     }
     let add_btn = gtk::MenuButton::builder().icon_name("list-add-symbolic").menu_model(&add_menu).tooltip_text(t("Add users")).css_classes(["flat"]).build();
+    for b in [&sort_btn, &add_btn] {
+        if let Some(p) = b.popover() {
+            util::menu_fits(&p);
+        }
+    }
     header.pack_end(&sort_btn);
     header.pack_start(&add_btn);
     {

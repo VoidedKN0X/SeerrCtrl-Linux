@@ -258,6 +258,7 @@ fn push_rows(win: &Window, g: &adw::PreferencesGroup, p: &prefs::Prefs) {
     if !p.push_enabled {
         // The ntfy server to use (ntfy.sh, or your own).
         let e = adw::EntryRow::builder().title(t("ntfy server")).text(&p.push_server).show_apply_button(true).build();
+        crate::ui::hint::fits(&e);
         e.add_prefix(&util::row_tile("network-server-symbolic"));
         e.connect_apply(|e| {
             let s = api::normalize(&e.text());

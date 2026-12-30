@@ -1002,6 +1002,7 @@ fn jobs() -> adw::NavigationPage {
 fn logs() -> adw::NavigationPage {
     let col = util::vbox(0);
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search logs")).build();
+    crate::ui::hint::fits(&search);
     search.set_search_delay(350);
     util::margins(&search, 6, 16, 6);
     col.append(&util::clamp(&search));

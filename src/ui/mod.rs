@@ -7,6 +7,7 @@ pub mod inview;
 pub mod room;
 pub mod discover;
 mod fit;
+pub mod hint;
 pub mod fold;
 pub mod home;
 pub mod img;

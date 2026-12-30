@@ -176,6 +176,7 @@ pub fn issue_page(win: &Window, id: i64) -> adw::NavigationPage {
     bar.add_css_class("comment-bar");
     util::margins(&bar, 8, 12, 8);
     let entry = gtk::Entry::builder().placeholder_text(t("Add a comment")).hexpand(true).build();
+    crate::ui::hint::fits(&entry);
     let send = gtk::Button::from_icon_name("mail-send-symbolic");
     send.set_tooltip_text(Some(t("Send")));
     send.add_css_class("suggested-action");

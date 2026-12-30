@@ -219,14 +219,15 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
             items.push((cur.clone(), if cur.is_empty() { t("Not set").to_string() } else { cur.clone() }));
         }
         let labels: Vec<&str> = items.iter().map(|c| c.1.as_str()).collect();
-        let row = adw::ComboRow::builder().title(label).model(&gtk::StringList::new(&labels)).sensitive(!ro).build();
+        let row = adw::ComboRow::builder().title(label.as_str()).model(&gtk::StringList::new(&labels)).sensitive(!ro).build();
         row.set_selected(items.iter().position(|c| c.0 == cur).map(|x| x as u32).unwrap_or(gtk::INVALID_LIST_POSITION));
         if let Some(h) = &help {
             // Plain text, like the title: a combo row doesn't read markup.
             row.set_subtitle(h);
         }
-        // Large text: the value goes under the title. Beside it, only "…" was left of it.
-        if gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()) > 126_812 {
+        // Large text, or long words: the value goes under the title. Beside it, only "…" was left of it, or "Default (serv…".
+        let long = label.chars().count() + labels.iter().map(|l| l.chars().count()).max().unwrap_or(0) > 30;
+        if long || gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()) > 126_812 {
             crate::ui::util::wrap_list(&row);
             row.set_factory(Some(&gtk::SignalListItemFactory::new()));
             row.set_subtitle_lines(0);
@@ -272,6 +273,7 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
             let numeric = a.first().map(|x| x.is_number()).unwrap_or(false) || forced == "intlist";
             let text = a.iter().map(|x| x.as_str().map(str::to_string).unwrap_or_else(|| x.to_string())).collect::<Vec<_>>().join(", ");
             let row = adw::EntryRow::builder().title(label).text(text).sensitive(!ro).build();
+            crate::ui::hint::fits(&row);
             let form = form.clone();
             row.connect_changed(move |e| {
                 let parts: Vec<String> = e.text().split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
@@ -290,6 +292,7 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 v => v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()),
             };
             let row = adw::EntryRow::builder().title(label).text(text).input_purpose(gtk::InputPurpose::Number).sensitive(!ro).build();
+            crate::ui::hint::fits(&row);
             let form = form.clone();
             row.connect_changed(move |e| {
                 let t = e.text().trim().to_string();
@@ -326,6 +329,7 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 group.add(&b);
             } else if is_secret(key) {
                 let row = adw::PasswordEntryRow::builder().title(label).text(text).build();
+                crate::ui::hint::fits(&row);
                 // (Read-only, but the eye still shows it, and it can be copied.)
                 row.set_editable(!ro);
                 let form = form.clone();
@@ -333,6 +337,7 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 group.add(&row);
             } else {
                 let row = adw::EntryRow::builder().title(label).text(text).build();
+                crate::ui::hint::fits(&row);
                 row.set_editable(!ro);
                 let form = form.clone();
                 row.connect_changed(move |e| form.set(&p, Value::from(e.text().to_string())));

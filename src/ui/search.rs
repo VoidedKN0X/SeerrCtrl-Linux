@@ -33,7 +33,9 @@ fn shortcuts(win: &Window) -> gtk::Widget {
 
 pub fn view(win: &Window) -> gtk::Widget {
     let col = util::vbox(0);
-    let entry = gtk::SearchEntry::builder().placeholder_text(t("Search movies, series and people")).hexpand(true).build();
+    let entry = gtk::SearchEntry::builder().placeholder_text(t("Movies, series and people")).hexpand(true).build();
+    entry.update_property(&[gtk::accessible::Property::Label(t("Search movies, series and people"))]);
+    crate::ui::hint::fits(&entry);
     entry.set_search_delay(400);
     let top = util::vbox(4);
     util::margins(&top, 4, 16, 4);

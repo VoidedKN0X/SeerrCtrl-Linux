@@ -1003,3 +1003,32 @@ fn line_in_sight(v: &gtk::TextView, page: &gtk::ScrolledWindow) {
     };
     a.set_value(a.value() + by);
 }
+
+/// Smaller letters for the lines of a menu that would be wider than the window (large text): their end was off the screen.
+pub fn menu_fits(pop: &gtk::Popover) {
+    pop.connect_map(|pop| {
+        let Some(window) = pop.parent().and_then(|p| p.root()).map(|r| r.width()) else { return };
+        let wide = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).1;
+        let (mut labels, mut todo) = (Vec::<gtk::Label>::new(), vec![pop.clone().upcast::<gtk::Widget>()]);
+        while let Some(w) = todo.pop() {
+            let mut c = w.first_child();
+            while let Some(x) = c {
+                c = x.next_sibling();
+                todo.push(x);
+            }
+            labels.extend(w.downcast::<gtk::Label>());
+        }
+        labels.iter().for_each(|l| l.set_attributes(None));
+        // (What stands beside the longest line: its picture, the edges.)
+        let beside = wide(pop.upcast_ref()) - labels.iter().map(|l| wide(l.upcast_ref())).max().unwrap_or(0);
+        let room = window - beside - 8;
+        for l in labels {
+            let w = wide(l.upcast_ref());
+            if room > 0 && w > room {
+                let small = gtk::pango::AttrList::new();
+                small.insert(gtk::pango::AttrFloat::new_scale(f64::max(room as f64 / w as f64 * 0.98, 0.55)));
+                l.set_attributes(Some(&small));
+            }
+        }
+    });
+}

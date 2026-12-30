@@ -98,6 +98,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     tag.add_css_class("dim-label");
     col.append(&tag);
     let url = gtk::Entry::builder().placeholder_text("https://requests.example.com").input_purpose(gtk::InputPurpose::Url).primary_icon_name("network-server-symbolic").text(session::server().base_url).build();
+    crate::ui::hint::fits(&url);
     col.append(&util::labelled(t("Server address"), &url));
     let insecure = gtk::CheckButton::with_label(t("Allow self-signed certificate (you'll confirm its fingerprint)"));
     insecure.set_active(session::server().allow_insecure);

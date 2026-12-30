@@ -178,7 +178,9 @@ pub fn filter_sheet(tv: bool, current: Vec<(String, String)>, apply: impl Fn(Vec
     col.append(&util::labelled(t("Sort by"), &sort_dd));
     let years = util::hbox(12);
     let from = gtk::Entry::builder().placeholder_text(t("From")).input_purpose(gtk::InputPurpose::Digits).max_length(4).text(get(&current, date_from).map(|d| d.chars().take(4).collect::<String>()).unwrap_or_default()).hexpand(true).build();
+    crate::ui::hint::fits(&from);
     let to = gtk::Entry::builder().placeholder_text(t("To")).input_purpose(gtk::InputPurpose::Digits).max_length(4).text(get(&current, date_to).map(|d| d.chars().take(4).collect::<String>()).unwrap_or_default()).hexpand(true).build();
+    crate::ui::hint::fits(&to);
     years.append(&from);
     years.append(&to);
     col.append(&util::labelled(t("Release year"), &years));
