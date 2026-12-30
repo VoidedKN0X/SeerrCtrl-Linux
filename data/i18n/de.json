@@ -195,7 +195,6 @@
 "Couldn't save the PIN. Try again.": "PIN konnte nicht gespeichert werden. Versuch es erneut.",
 "Couldn't save the file": "Datei konnte nicht gespeichert werden",
 "Couldn't set up fingerprint unlock": "Entsperren per Fingerabdruck konnte nicht eingerichtet werden",
-"Couldn't show the screen lock prompt": "Displaysperre konnte nicht angezeigt werden",
 "Couldn't unlock with your fingerprint. Use your PIN.": "Entsperren mit Fingerabdruck fehlgeschlagen. Nutze deine PIN.",
 "Countries": "Länder",
 "Create": "Erstellen",
@@ -1030,5 +1029,12 @@
 "Your Seerr server: its address may be missing. Sign in again if SeerrCtrl asks for it.": "Dein Seerr-Server: Die Adresse kann fehlen. Melde dich erneut an, wenn SeerrCtrl danach fragt.",
 "Settings: some are back to what they were at the start. Check them, notifications too.": "Einstellungen: Einige sind wieder wie am Anfang. Prüfe sie, auch die für Benachrichtigungen.",
 "Notifications: what the last check saw may be gone, so a change since then may not be notified.": "Benachrichtigungen: Was die letzte Prüfung gesehen hat, kann weg sein. Eine Änderung seitdem wird vielleicht nicht gemeldet.",
-"The server sent this change on to another address ({host}), so it wasn't carried out. Check the server address in SeerrCtrl.": "Der Server hat diese Änderung an eine andere Adresse ({host}) weitergeleitet, deshalb wurde sie nicht ausgeführt. Prüfe die Serveradresse in SeerrCtrl."
+"The server sent this change on to another address ({host}), so it wasn't carried out. Check the server address in SeerrCtrl.": "Der Server hat diese Änderung an eine andere Adresse ({host}) weitergeleitet, deshalb wurde sie nicht ausgeführt. Prüfe die Serveradresse in SeerrCtrl.",
+"Network settings": "Netzwerk",
+"Enabled": "Aktiviert",
+"Port": "Port",
+"Confirm with your phone's password": "Bestätige mit dem Passwort deines Smartphones",
+"Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht.",
+"Reset sliders?": "Slider zurücksetzen?",
+"The Discover page goes back to how Seerr set it up at the start, for everyone on this server. Sliders you added are deleted.": "Die Seite „Entdecken“ wird wieder so, wie Seerr sie am Anfang eingerichtet hat, für alle auf diesem Server. Slider, die du hinzugefügt hast, werden gelöscht."
 }

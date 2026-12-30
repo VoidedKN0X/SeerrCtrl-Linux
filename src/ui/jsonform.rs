@@ -133,7 +133,8 @@ impl Form {
 fn is_secret(key: &str) -> bool {
     let k = key.to_lowercase();
     let hit = ["pass", "password", "secret", "token", "apikey", "api_key", "botapi", "webhookurl", "webhook_url", "authheader", "authuser", "privatekey"].iter().any(|s| k.contains(s)) || k.ends_with("key");
-    hit && !key.contains("Enabled") && !key.ends_with("Id")
+    // ("bypassFilter" and the address of a "forgot password" page aren't secrets.)
+    hit && !key.contains("Enabled") && !key.ends_with("Id") && !k.starts_with("bypass") && !k.ends_with("passwordurl")
 }
 
 fn help_row(text: &str) -> gtk::Widget {
@@ -186,6 +187,9 @@ pub fn fields(form: &Rc<Form>, spec: &Spec, prefix: &str) -> gtk::Box {
         let g = gtk::Box::new(gtk::Orientation::Vertical, 6);
         let h = gtk::Label::new(Some(&label));
         h.set_xalign(0.0);
+        h.set_wrap(true);
+        h.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        h.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
         h.add_css_class("heading");
         h.add_css_class("accent");
         g.append(&h);
@@ -220,6 +224,22 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
         if let Some(h) = &help {
             // Plain text, like the title: a combo row doesn't read markup.
             row.set_subtitle(h);
+        }
+        // Large text: the value goes under the title. Beside it, only "…" was left of it.
+        if gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()) > 126_812 {
+            crate::ui::util::wrap_list(&row);
+            row.set_factory(Some(&gtk::SignalListItemFactory::new()));
+            row.set_subtitle_lines(0);
+            let help = help.clone();
+            let show = move |r: &adw::ComboRow| {
+                let now = r.selected_item().and_downcast::<gtk::StringObject>().map(|s| s.string().to_string()).unwrap_or_default();
+                r.set_subtitle(&match &help {
+                    Some(h) => format!("{now}\n{h}"),
+                    None => now,
+                });
+            };
+            show(&row);
+            row.connect_selected_item_notify(show);
         }
         let as_int = raw.is_number() || forced == "int";
         let (form, was) = (form.clone(), raw.clone());

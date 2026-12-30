@@ -41,6 +41,14 @@ pub fn label(text: &str, classes: &[&str]) -> gtk::Label {
     l
 }
 
+/// A name as a heading: at most three lines, then "…".
+pub fn heading(text: &str, class: &str) -> gtk::Label {
+    let l = label(text, &[class]);
+    l.set_lines(3);
+    l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    l
+}
+
 /// One line, cut with "…" when too long.
 pub fn line(text: &str, classes: &[&str]) -> gtk::Label {
     let l = label(text, classes);
@@ -148,13 +156,13 @@ impl BackBar {
         hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
         let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["ctrl-square"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
         hb.pack_start(&back);
-        let tl = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
+        let tl = gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
         let sl = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-sub"]).visible(false).build();
         let tb = vbox(0);
         tb.set_valign(gtk::Align::Center);
         tb.append(&tl);
         tb.append(&sl);
-        hb.pack_start(&tb);
+        hb.pack_start(&super::title_slot::Slot::around(&tb));
         let me = BackBar { hb, back, title: tl, subtitle: sl };
         me.set_title(title);
         me
@@ -675,7 +683,7 @@ pub fn switch_row(icon: Option<&str>, title: &str, subtitle: Option<&str>, on: b
 }
 
 /// The list of a choice row: long values over more lines instead of cut off.
-fn wrap_list(r: &adw::ComboRow) {
+pub fn wrap_list(r: &adw::ComboRow) {
     let text = |item: &gtk::ListItem| item.item().and_downcast::<gtk::StringObject>().map(|s| s.string()).unwrap_or_default();
     let list = gtk::SignalListItemFactory::new();
     list.connect_setup(|_, i| {

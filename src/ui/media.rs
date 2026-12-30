@@ -101,7 +101,7 @@ fn render(win: &Window, kind: &str, id: i64, l: Loaded, reload: Rc<dyn Fn(bool)>
         }
     }
     hcol.append(&pills);
-    hcol.append(&util::label(&title, &["title-1"]));
+    hcol.append(&util::heading(&title, "title-1"));
     let mut facts = vec![];
     if let Some(y) = js::year(d.s("releaseDate").or_else(|| d.s("firstAirDate")).as_deref()) {
         facts.push(y);

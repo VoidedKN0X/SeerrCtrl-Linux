@@ -26,6 +26,7 @@ pub mod settings;
 pub mod setup;
 pub mod users;
 pub mod util;
+pub mod title_slot;
 pub mod touchtext;
 pub mod stays;
 pub mod window;

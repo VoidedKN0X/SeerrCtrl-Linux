@@ -61,6 +61,9 @@ pub async fn texture(url: String) -> Option<gdk::Texture> {
                 b
             }
         };
+        if !crate::jpegxl::opens(&bytes) {
+            return None;
+        }
         gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok()
     })
     .await?;

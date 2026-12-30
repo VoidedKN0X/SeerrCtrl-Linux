@@ -263,7 +263,9 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             let s = stack.clone();
             steps.push((tab, Rc::new(move || s.set_visible_child_name(tab))));
         }
-        for p in ["you", "settings", "admin", "users", "blocklist", "usersettings", "admin:jobs", "movie/103", "tv/104"] {
+        for p in ["you", "settings", "admin", "users", "blocklist", "usersettings", "admin:jobs", "movie/103", "tv/104",
+            "person/1", "collection/9", "issue/1", "user/1", "calendar", "pushsetup", "admin:general", "admin:users", "admin:network", "admin:mediaserver", "admin:metadata", "admin:services",
+            "admin:notifications", "admin:discover", "admin:logs", "admin:about", "admin:overrides", "req:movie/103", "req:tv/104", "manage:movie/103", "report:tv/104", "filters:movie", "filters:tv"] {
             let w = win.clone();
             steps.push((p, Rc::new(move || crate::ui::debug_page(&w, p))));
         }

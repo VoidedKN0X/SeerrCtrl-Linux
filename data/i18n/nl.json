@@ -195,7 +195,6 @@
 "Couldn't save the PIN. Try again.": "De pincode kon niet opgeslagen worden. Probeer opnieuw.",
 "Couldn't save the file": "Het bestand kon niet opgeslagen worden",
 "Couldn't set up fingerprint unlock": "Ontgrendelen met vingerafdruk kon niet ingesteld worden",
-"Couldn't show the screen lock prompt": "De schermvergrendeling kon niet getoond worden",
 "Couldn't unlock with your fingerprint. Use your PIN.": "Ontgrendelen met je vingerafdruk lukte niet. Gebruik je pincode.",
 "Countries": "Landen",
 "Create": "Aanmaken",
@@ -1030,5 +1029,12 @@
 "Your Seerr server: its address may be missing. Sign in again if SeerrCtrl asks for it.": "Je Seerr-server: het adres kan ontbreken. Meld je opnieuw aan als SeerrCtrl erom vraagt.",
 "Settings: some are back to what they were at the start. Check them, notifications too.": "Instellingen: sommige staan weer zoals in het begin. Kijk ze na, ook die voor meldingen.",
 "Notifications: what the last check saw may be gone, so a change since then may not be notified.": "Meldingen: wat de laatste controle zag, kan weg zijn, dus een wijziging sindsdien wordt misschien niet gemeld.",
-"The server sent this change on to another address ({host}), so it wasn't carried out. Check the server address in SeerrCtrl.": "De server stuurde deze wijziging door naar een ander adres ({host}), dus ze is niet uitgevoerd. Controleer het serveradres in SeerrCtrl."
+"The server sent this change on to another address ({host}), so it wasn't carried out. Check the server address in SeerrCtrl.": "De server stuurde deze wijziging door naar een ander adres ({host}), dus ze is niet uitgevoerd. Controleer het serveradres in SeerrCtrl.",
+"Network settings": "Netwerk",
+"Enabled": "Ingeschakeld",
+"Port": "Poort",
+"Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
+"Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd.",
+"Reset sliders?": "Rijen resetten?",
+"The Discover page goes back to how Seerr set it up at the start, for everyone on this server. Sliders you added are deleted.": "De pagina Ontdekken wordt weer zoals Seerr die in het begin had ingesteld, voor iedereen op deze server. Rijen die je hebt toegevoegd, worden verwijderd."
 }

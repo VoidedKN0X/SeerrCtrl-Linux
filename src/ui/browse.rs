@@ -250,6 +250,7 @@ pub fn filter_sheet(tv: bool, current: Vec<(String, String)>, apply: impl Fn(Vec
                 for x in json::arr(&g) {
                     let id = x.i("id");
                     let c = util::chip(&x.s("name").unwrap_or_default(), genres.borrow().contains(&id));
+                    crate::ui::fit::button(c.upcast_ref());
                     let genres = genres.clone();
                     c.connect_toggled(move |c| {
                         let mut v = genres.borrow_mut();
@@ -292,8 +293,8 @@ pub fn filter_sheet(tv: bool, current: Vec<(String, String)>, apply: impl Fn(Vec
             }
         });
     }
-    let buttons = util::hbox(12);
-    buttons.set_homogeneous(true);
+    // (Large text: under each other instead of broken words.)
+    let buttons = adw::WrapBox::builder().child_spacing(12).line_spacing(8).justify(adw::JustifyMode::Fill).justify_last_line(true).build();
     let reset = util::button(t("Reset"), &["pill"]);
     let ok = util::button(t("Apply"), &["suggested-action", "pill"]);
     buttons.append(&reset);

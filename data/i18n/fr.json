@@ -195,7 +195,6 @@
 "Couldn't save the PIN. Try again.": "Impossible d'enregistrer le code PIN. Réessayez.",
 "Couldn't save the file": "Impossible d'enregistrer le fichier",
 "Couldn't set up fingerprint unlock": "Impossible de configurer le déverrouillage par empreinte",
-"Couldn't show the screen lock prompt": "Impossible d'afficher le verrouillage d'écran",
 "Couldn't unlock with your fingerprint. Use your PIN.": "Impossible de déverrouiller avec votre empreinte. Utilisez votre code PIN.",
 "Countries": "Pays",
 "Create": "Créer",
@@ -1030,5 +1029,12 @@
 "Your Seerr server: its address may be missing. Sign in again if SeerrCtrl asks for it.": "Votre serveur Seerr : son adresse peut manquer. Reconnectez-vous si SeerrCtrl le demande.",
 "Settings: some are back to what they were at the start. Check them, notifications too.": "Paramètres : certains sont revenus à leur valeur de départ. Vérifiez-les, y compris ceux des notifications.",
 "Notifications: what the last check saw may be gone, so a change since then may not be notified.": "Notifications : ce que la dernière vérification a vu peut être perdu ; un changement depuis peut ne pas être signalé.",
-"The server sent this change on to another address ({host}), so it wasn't carried out. Check the server address in SeerrCtrl.": "Le serveur a renvoyé cette modification vers une autre adresse ({host}), elle n'a donc pas été effectuée. Vérifiez l'adresse du serveur dans SeerrCtrl."
+"The server sent this change on to another address ({host}), so it wasn't carried out. Check the server address in SeerrCtrl.": "Le serveur a renvoyé cette modification vers une autre adresse ({host}), elle n'a donc pas été effectuée. Vérifiez l'adresse du serveur dans SeerrCtrl.",
+"Network settings": "Réseau",
+"Enabled": "Activé",
+"Port": "Port",
+"Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
+"Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé.",
+"Reset sliders?": "Réinitialiser les carrousels ?",
+"The Discover page goes back to how Seerr set it up at the start, for everyone on this server. Sliders you added are deleted.": "La page Découvrir redevient telle que Seerr l'avait configurée au départ, pour tout le monde sur ce serveur. Les carrousels que vous avez ajoutés sont supprimés."
 }

@@ -628,7 +628,8 @@ pub fn inline(win: &Window, r: &Value, details: &Value, kind: &str, changed: Rc<
         b.append(&util::label(&f("Seasons {a0}", &[("a0", &seasons.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(", ") as &dyn std::fmt::Display)]), &["caption"]));
     }
     if (status == RequestStatus::Pending && (manage || mine)) || (manage && status == RequestStatus::Failed) {
-        let row = util::hbox(8);
+        // (Large text: under each other instead of broken words.)
+        let row = adw::WrapBox::builder().child_spacing(8).line_spacing(8).build();
         let id = r.i("id");
         if manage && status == RequestStatus::Pending {
             for (label, verb, done, class) in [(t("Approve"), "approve", t("Approved"), "suggested-action"), (t("Decline"), "decline", t("Declined"), "flat")] {

@@ -44,7 +44,7 @@ pub fn person(_win: &Window, id: i64) -> adw::NavigationPage {
             let head = util::hbox(14);
             head.append(&img::framed(session::tmdb(person.s("profilePath").as_deref(), "w342"), 110, 165, "avatar-default-symbolic", "poster"));
             let c = util::vbox(4);
-            c.append(&util::label(&person.s("name").unwrap_or_default(), &["title-2"]));
+            c.append(&util::heading(&person.s("name").unwrap_or_default(), "title-2"));
             if let Some(k) = person.s("knownForDepartment") {
                 c.append(&util::label(&k, &["accent"]));
             }
@@ -97,7 +97,8 @@ pub fn person(_win: &Window, id: i64) -> adw::NavigationPage {
                     "cast",
                     move |k| if k == "crew" { f2(&crew2) } else { fc(&cast2) },
                 );
-                let row = util::hbox(8);
+                // (Large text: under each other instead of a page wider than the screen.)
+                let row = adw::WrapBox::builder().child_spacing(8).line_spacing(8).build();
                 for ch in chips {
                     row.append(&ch);
                 }
@@ -132,7 +133,7 @@ pub fn collection(_win: &Window, id: i64) -> adw::NavigationPage {
         col.append(&img::fill(session::tmdb(c.s("backdropPath").as_deref(), "w1280"), 200));
         let inner = util::vbox(8);
         util::margins(&inner, 0, 16, 0);
-        inner.append(&util::label(&c.s("name").unwrap_or_default(), &["title-2"]));
+        inner.append(&util::heading(&c.s("name").unwrap_or_default(), "title-2"));
         inner.append(&util::label(&pf(tiles.len() as i64, "{n} movie", "{n} movies", &[("n", &tiles.len() as &dyn std::fmt::Display)]), &["dim-label"]));
         if let Some(o) = c.s("overview") {
             inner.append(&util::label(&o, &[]));

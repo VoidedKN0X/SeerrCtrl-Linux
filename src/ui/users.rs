@@ -85,7 +85,7 @@ pub fn profile(win: &Window, id: i64) -> adw::NavigationPage {
             let name = u.s("displayName").unwrap_or_default();
             head.append(&img::avatar(session::avatar(u.s("avatar").as_deref()), &name, 64));
             let c = util::vbox(2);
-            c.append(&util::label(&name, &["title-2"]));
+            c.append(&util::heading(&name, "title-2"));
             c.append(&util::label(&[Some(user_type_name(u.i("userType"))), role_of(&u)].into_iter().flatten().collect::<Vec<_>>().join(" · "), &["dim-label"]));
             if let Some(e) = u.s("email") {
                 c.append(&util::label(&e, &["caption"]));
@@ -95,7 +95,8 @@ pub fn profile(win: &Window, id: i64) -> adw::NavigationPage {
             }
             head.append(&c);
             col.append(&head);
-            let stats = util::hbox(10);
+            // (Large text: under each other instead of "Reque…".)
+            let stats = adw::WrapBox::builder().child_spacing(10).line_spacing(10).justify(adw::JustifyMode::Fill).justify_last_line(true).build();
             util::margins(&stats, 0, 16, 0);
             stats.append(&stat(t("Requests"), &u.i("requestCount").to_string(), None));
             let q = q.unwrap_or(Value::Null);

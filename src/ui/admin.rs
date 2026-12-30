@@ -31,7 +31,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let g = util::group(Some(t("Server")));
     add(&g, "emblem-system-symbolic", t("General"), t("Title, URL, image cache, discover region, display options"), "general");
     add(&g, "system-users-symbolic", t("Users"), t("Sign-in methods, default permissions and quotas"), "users");
-    add(&g, "network-wired-symbolic", t("Network"), t("Proxy, CSRF, DNS cache, timeouts"), "network");
+    add(&g, "network-wired-symbolic", t("Network settings"), t("Proxy, CSRF, DNS cache, timeouts"), "network");
     add(&g, "help-about-symbolic", t("About"), t("Version, totals, paths"), "about");
     col.append(&g);
     let g = util::group(Some(t("Media")));
@@ -58,7 +58,7 @@ pub fn section_page(win: &Window, section: &str) -> adw::NavigationPage {
     match section {
         "general" => settings_form(t("General"), "/settings/main", general_spec(), false, true),
         "users" => users_settings(),
-        "network" => settings_form(t("Network"), "/settings/network", network_spec(), false, false),
+        "network" => settings_form(t("Network settings"), "/settings/network", network_spec(), false, false),
         "mediaserver" => media_server(),
         "metadata" => settings_form(t("Metadata"), "/settings/metadatas", Spec::default(), true, false),
         "tautulli" => settings_form(t("Tautulli"), "/settings/tautulli", Spec::default().labels(&[("urlBase", t("URL base")), ("externalUrl", t("External URL"))]), false, false),
@@ -97,6 +97,8 @@ fn network_spec() -> Spec {
             ("csrfProtection", t("CSRF protection")), ("forceIpv4First", t("Force IPv4 resolution first")), ("trustProxy", t("Trust proxy (behind a reverse proxy)")),
             ("apiRequestTimeout", t("API request timeout (ms)")), ("bypassFilter", t("Bypass proxy for addresses")), ("bypassLocalAddresses", t("Bypass proxy for local addresses")),
             ("forceMinTtl", t("Minimum TTL (s)")), ("forceMaxTtl", t("Maximum TTL (s, -1 = off)")),
+            ("enabled", t("Enabled")), ("hostname", t("Hostname or IP")), ("port", t("Port")), ("useSsl", t("Use SSL")), ("user", t("User")), ("password", t("Password")),
+            ("dnsCache", t("DNS cache")),
         ])
         .help("csrfProtection", t("Only turn on if you know what it does; it can lock you out of the web UI over plain HTTP."))
 }
@@ -736,6 +738,23 @@ fn sliders() -> adw::NavigationPage {
         listbox.add_css_class("boxed-list");
         listbox.set_selection_mode(gtk::SelectionMode::None);
         col.append(&listbox);
+        // (Not beside the page's title: at large text the title had no room left.)
+        let reset = util::button(t("Reset"), &["pill"]);
+        reset.set_halign(gtk::Align::End);
+        let rl2 = rl.clone();
+        reset.connect_clicked(move |_| {
+            let rl = rl2.clone();
+            util::confirm(t("Reset sliders?"), Some(t("The Discover page goes back to how Seerr set it up at the start, for everyone on this server. Sliders you added are deleted.")), t("Reset"), true, move || {
+                let rl = rl.clone();
+                util::act(Some(t("Sliders reset").into()), async { api::get("/settings/discover/reset", &[]).await }, move |_| {
+                    let r = rl.borrow().clone();
+                    if let Some(r) = r {
+                        r(true);
+                    }
+                });
+            });
+        });
+        col.append(&reset);
         let draw: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
         let d: Rc<dyn Fn()> = {
             let (items, lb, dirty, save, draw2, rl) = (items.clone(), listbox.clone(), dirty.clone(), save.clone(), draw.clone(), rl.clone());
@@ -782,7 +801,8 @@ fn sliders() -> adw::NavigationPage {
                         b.connect_clicked(move |_| {
                             let rl = rl.clone();
                             util::act(Some(t("Slider deleted").into()), async move { api::delete(&format!("/settings/discover/{sid}"), &[]).await }, move |_| {
-                                if let Some(r) = rl.borrow().clone() {
+                                let r = rl.borrow().clone();
+                                if let Some(r) = r {
                                     r(true);
                                 }
                             });
@@ -806,7 +826,8 @@ fn sliders() -> adw::NavigationPage {
             }).collect();
             let rl = rl2.clone();
             util::act(Some(t("Saved").into()), async move { api::post("/settings/discover", Value::from(arr)).await }, move |_| {
-                if let Some(r) = rl.borrow().clone() {
+                let r = rl.borrow().clone();
+                if let Some(r) = r {
                     r(true);
                 }
             });
@@ -816,13 +837,6 @@ fn sliders() -> adw::NavigationPage {
     reload.replace(Some(r.clone()));
     // The closure holds itself through reload: let go of it when the screen closes (release.rs).
     crate::ui::release::on_close(&*slot.widget(), { let c = reload.clone(); move || drop(c.take()) });
-    let reset = util::button(t("Reset"), &["flat"]);
-    let r2 = r.clone();
-    reset.connect_clicked(move |_| {
-        let r2 = r2.clone();
-        util::act(Some(t("Sliders reset").into()), async { api::get("/settings/discover/reset", &[]).await }, move |_| r2(true));
-    });
-    header.pack_end(&reset);
     let add = util::icon_button("list-add-symbolic", t("Add slider"));
     add.connect_clicked(move |_| add_slider(r.clone()));
     header.pack_start(&add);
@@ -943,7 +957,8 @@ fn jobs() -> adw::NavigationPage {
             let st = c.o("stats");
             let sub = f("{a0} keys · {a1} hits · {a2} misses · {a3}", &[("a0", &st.i("keys") as &dyn std::fmt::Display), ("a1", &st.i("hits") as &dyn std::fmt::Display), ("a2", &st.i("misses") as &dyn std::fmt::Display), ("a3", &js::human_bytes(st.i("ksize") + st.i("vsize")) as &dyn std::fmt::Display)]);
             let row = adw::ActionRow::builder().title(glib::markup_escape_text(&c.s("name").or_else(|| c.s("id")).unwrap_or_default())).subtitle(sub).build();
-            let b = util::button(t("Flush"), &["flat"]);
+            // (An icon, as in the list above: the word was broken over lines beside a long name.)
+            let b = util::icon_button("user-trash-symbolic", t("Flush"));
             b.set_valign(gtk::Align::Center);
             let (cid, rl2) = (c.s("id").unwrap_or_default(), rl.clone());
             b.connect_clicked(move |_| {

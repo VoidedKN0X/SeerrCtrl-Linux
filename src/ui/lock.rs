@@ -187,6 +187,31 @@ fn unlocked(win: &Window) {
     });
 }
 
+/// A hardware keyboard goes on typing here when nothing has the focus any more: a button that can't be pressed for a while
+/// loses it, and what opens under the lock takes it away.
+fn keep_keys(root: &gtk::Box) {
+    let watched: Rc<Cell<Option<(gtk::Window, glib::SignalHandlerId)>>> = Rc::default();
+    let w2 = watched.clone();
+    root.connect_map(move |root| {
+        let Some(win) = root.root().and_downcast::<gtk::Window>() else { return };
+        let root = root.downgrade();
+        let id = win.connect_focus_widget_notify(move |_| {
+            let root = root.clone();
+            glib::idle_add_local_once(move || {
+                if let Some(root) = root.upgrade().filter(|r| r.is_mapped() && r.root().is_some_and(|w| w.focus().is_none())) {
+                    root.grab_focus();
+                }
+            });
+        });
+        w2.set(Some((win, id)));
+    });
+    root.connect_unmap(move |_| {
+        if let Some((win, id)) = watched.take() {
+            win.disconnect(id);
+        }
+    });
+}
+
 struct Pad {
     root: gtk::Box,
     message: gtk::Label,
@@ -284,7 +309,7 @@ impl Pad {
         confirm.connect_clicked(move |_| {
             if let Some(p) = p.upgrade() {
                 let pin = p.pin.borrow().clone();
-                if let Some(c) = p.on_confirm.borrow().clone() {
+                if let Some(c) = { let v = p.on_confirm.borrow().clone(); v } {
                     c(&pin);
                 }
             }
@@ -293,10 +318,15 @@ impl Pad {
         // Typing on a keyboard works too.
         let keys = gtk::EventControllerKey::new();
         let p = Rc::downgrade(&pad);
+        // (Before the button that has the focus: Enter typed that digit instead of giving the PIN.)
+        keys.set_propagation_phase(gtk::PropagationPhase::Capture);
         keys.connect_key_pressed(move |_, key, _, _| {
             let Some(p) = p.upgrade() else { return glib::Propagation::Proceed };
             if let Some(c) = key.to_unicode().filter(|c| c.is_ascii_digit()) {
                 p.digit(&c.to_string());
+                if p.bottom.focus_child().is_some() {
+                    p.root.grab_focus(); // ("Forgot PIN?" had the focus: Enter opened its question again)
+                }
                 return glib::Propagation::Stop;
             }
             match key {
@@ -305,19 +335,31 @@ impl Pad {
                     glib::Propagation::Stop
                 }
                 gtk::gdk::Key::Return | gtk::gdk::Key::KP_Enter => {
+                    if p.finger.has_focus() || p.bottom.focus_child().is_some() {
+                        return glib::Propagation::Proceed;
+                    }
                     let pin = p.pin.borrow().clone();
                     if p.confirm.is_sensitive() {
-                        if let Some(c) = p.on_confirm.borrow().clone() {
+                        if let Some(c) = { let v = p.on_confirm.borrow().clone(); v } {
                             c(&pin);
                         }
                     }
                     glib::Propagation::Stop
                 }
-                _ => glib::Propagation::Proceed,
+                k => {
+                    use gtk::gdk::Key;
+                    if matches!(k, Key::Tab | Key::ISO_Left_Tab | Key::Up | Key::Down | Key::Left | Key::Right) {
+                        if let Some(v) = p.root.ancestor(gtk::Viewport::static_type()).and_downcast::<gtk::Viewport>() {
+                            v.set_scroll_to_focus(true);
+                        }
+                    }
+                    glib::Propagation::Proceed
+                }
             }
         });
         root.add_controller(keys);
         root.set_focusable(true);
+        keep_keys(&root);
         pad.redraw();
         pad
     }
@@ -329,13 +371,16 @@ impl Pad {
         self.pin.borrow_mut().push_str(d);
         crate::haptic::haptic(crate::app_id(), crate::haptic::TOUCH);
         self.redraw();
-        if let Some(f) = self.on_digit.borrow().clone() {
+        if let Some(f) = { let v = self.on_digit.borrow().clone(); v } {
             let pin = self.pin.borrow().clone();
             f(&pin);
         }
     }
 
     fn back(&self) {
+        if self.busy.get() {
+            return; // (as the digits: a PIN is being checked, or too many tries)
+        }
         self.pin.borrow_mut().pop();
         if self.pin.borrow().len() < lock::PIN_MIN {
             self.show_confirm(false);
@@ -395,6 +440,11 @@ impl Pad {
     fn wrapper(&self) -> gtk::Widget {
         let s = util::scroll(&self.root);
         s.add_css_class("lock-bg");
+        // With the phone on its side it began at its end: it had followed the focus, which is on the whole page. The dots
+        // and "Wrong PIN" were out of sight. (The first Tab or arrow key makes it follow again: "Forgot PIN?" is at the end.)
+        if let Some(v) = s.child().and_downcast::<gtk::Viewport>() {
+            v.set_scroll_to_focus(false);
+        }
         s.upcast()
     }
 }
@@ -541,21 +591,17 @@ fn lock_screen(win: &Window) -> gtk::Widget {
     }
     let forgot = util::button(t("Forgot PIN?"), &["flat", "dim-label"]);
     let p = Rc::downgrade(&pad);
+    let w = win.clone();
     forgot.connect_clicked(move |_| {
-        let p = p.clone();
+        let (w, p) = (w.clone(), p.clone());
         own(|| util::confirm(t("Forgot your PIN?"), Some(t("The PIN can't be recovered, because it encrypts your sign-in. SeerrCtrl will log out, delete what it keeps on this phone and turn the app lock off. Your Seerr server and requests aren't touched. If your phone has a screen lock, you'll confirm with it first.")), t("Continue"), true, move || {
-            let p = p.clone();
+            let (w, p) = (w.clone(), p.clone());
             own(|| util::confirm(t("Delete and reset?"), Some(t("This can't be undone. Your phone may ask for its password first.")), t("Delete and reset"), true, move || {
-            let p = p.clone();
+            let (w, p) = (w.clone(), p.clone());
             rt::spawn_local(async move {
-                // Only the phone's owner may reset it: confirm with the phone's password first.
-                match lock::confirm_owner().await {
-                    Some(false) => {
-                        if let Some(p) = p.upgrade() {
-                            p.say(t("Couldn't show the screen lock prompt"), true);
-                        }
-                    }
-                    _ => reset(p),
+                let Some(pad) = p.upgrade() else { return };
+                if owner_agrees(&w, &pad).await {
+                    reset(p);
                 }
             });
             }));
@@ -571,6 +617,25 @@ fn lock_screen(win: &Window) -> gtk::Widget {
     // The pad lives as long as its widget.
     unsafe { wrapper.set_data("pad", pad) };
     wrapper
+}
+
+/// "Forgot PIN?" erases only for the phone's owner: asks for the phone's own password (its polkit prompt). False: nothing
+/// may be erased. It was refused or closed, or the app was unlocked meanwhile.
+async fn owner_agrees(win: &Window, pad: &Pad) -> bool {
+    pad.busy.set(true);
+    pad.clear();
+    pad.say(t("Confirm with your phone's password"), false);
+    let at = lock::locks();
+    let yes = lock::confirm_owner().await != Some(false);
+    pad.busy.set(lock::lockout_remaining() > 0.0);
+    // (A finger or the PIN may have opened it while the prompt was there; locked again, it asks anew.)
+    if !cover::shown(win.widget()) || lock::locks() != at || !pad.root.is_mapped() {
+        return false;
+    }
+    if !yes {
+        pad.say(t("Couldn't confirm it's you. Nothing was deleted."), true);
+    }
+    yes
 }
 
 /// "Forgot PIN?" confirmed: everything is deleted at the next start, which is now (reset.rs).
