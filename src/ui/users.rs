@@ -471,6 +471,11 @@ pub fn users_page(win: &Window) -> adw::NavigationPage {
     // Actions aren't widgets: their closures (holding this page) go when it closes (release.rs).
     crate::ui::release::on_close(&p, { let p2 = p.downgrade(); move || if let Some(p) = p2.upgrade() { p.insert_action_group("u", None::<&gtk::gio::ActionGroup>) } });
     let sort_btn = gtk::MenuButton::builder().label(t("Sort")).menu_model(&sort_menu).css_classes(["flat"]).build();
+    if util::large_text() {
+        // (As a word it left "Users" beside it no room.)
+        sort_btn.set_icon_name("view-sort-descending-symbolic");
+        sort_btn.set_tooltip_text(Some(t("Sort")));
+    }
     let add_btn = gtk::MenuButton::builder().icon_name("list-add-symbolic").menu_model(&add_menu).tooltip_text(t("Add users")).css_classes(["flat"]).build();
     header.pack_end(&sort_btn);
     header.pack_start(&add_btn);

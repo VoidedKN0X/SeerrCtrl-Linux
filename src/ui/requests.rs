@@ -675,6 +675,10 @@ pub fn mini_card(win: &Window, r: &Value) -> gtk::Widget {
     col.set_hexpand(true);
     let title = util::line("…", &["heading"]);
     title.set_max_width_chars(18);
+    if util::large_text() {
+        title.set_wrap(true);
+        title.set_lines(3);
+    }
     col.append(&title);
     col.append(&util::line(&r.o("requestedBy").s("displayName").unwrap_or_default(), &["caption", "dim-label", "mono"]));
     let st = RequestStatus::of(r.i("status"));
@@ -684,6 +688,9 @@ pub fn mini_card(win: &Window, r: &Value) -> gtk::Widget {
     let id = r.o("media").i("tmdbId");
     media_details(r, move |d| {
         title.set_text(&d.s("title").or_else(|| d.s("name")).unwrap_or_default());
+        if let Some(card) = title.parent().and_then(|c| c.parent()) {
+            util::whole_height(&card);
+        }
         while let Some(c) = poster.first_child() {
             poster.remove(&c);
             crate::ui::release::removed(&c);

@@ -1036,6 +1036,10 @@ fn logs() -> adw::NavigationPage {
                     card.add_css_class("card");
                     card.add_css_class("padded-card");
                     let top = util::hbox(8);
+                    if util::large_text() {
+                        top.set_orientation(gtk::Orientation::Vertical);
+                        top.set_spacing(2);
+                    }
                     top.append(&util::pill(&lv, match lv.as_str() { "error" => "st-declined", "warn" => "st-pending", "debug" => "st-muted", _ => "st-processing" }));
                     let lab = util::line(&l.s("label").unwrap_or_default(), &["caption-heading"]);
                     lab.set_hexpand(true);
@@ -1093,9 +1097,9 @@ fn about() -> adw::NavigationPage {
         let col = util::vbox(18);
         let g = util::group(Some(t("Server")));
         let fact = |k: &str, v: &str| {
-            let r = adw::ActionRow::builder().title(glib::markup_escape_text(v)).subtitle(glib::markup_escape_text(k)).build();
+            let r = adw::ActionRow::builder().title(glib::markup_escape_text(k)).subtitle(glib::markup_escape_text(v)).build();
             r.add_css_class("property");
-            r.set_title_selectable(true);
+            r.set_subtitle_selectable(true);
             r
         };
         g.add(&fact(t("Version"), &about.s("version").or_else(|| status.s("version")).unwrap_or_else(|| "?".into())));

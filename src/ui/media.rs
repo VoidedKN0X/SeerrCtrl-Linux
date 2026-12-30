@@ -1154,7 +1154,13 @@ pub fn manage_sheet(_win: &Window, details: &Value, kind: &str, changed: Rc<dyn 
         col.append(&g);
     }
     let tvw = adw::ToolbarView::new();
-    tvw.add_top_bar(&adw::HeaderBar::new());
+    let hb = adw::HeaderBar::new();
+    if util::large_text() {
+        // (The usual title of a sheet has one line: "Manage Echoes of Spring" was cut.)
+        let tl = gtk::Label::builder().label(d.title()).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).css_classes(["title"]).build();
+        hb.set_title_widget(Some(&tl));
+    }
+    tvw.add_top_bar(&hb);
     tvw.set_content(Some(&util::scroll(&col)));
     d.set_child(Some(&tvw));
     d.set_content_height(560);
