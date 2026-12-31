@@ -4,6 +4,10 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.34 (2026-12-31)
+
+**Fixed:** **The panel that adds a slider to Discover can be used with the phone on its side.** It was higher than the screen there, and its "Add" button stood below the edge with no way to it. Now its content scrolls; with the phone upright it looks as before. When a server's certificate isn't trusted, signing in now says so in one plain sentence and names the option that helps, which is above the message and not below it. The fingerprint of a certificate stands in groups of four pairs, so that a line never ends inside one and it is easier to compare. In very large text a message at the bottom no longer breaks a word where the whole word has room. After turning the phone back upright the window no longer stays wider than the screen because of a large number. Tested on a PC with the phone's system and a made-up server, also with an untrusted certificate: the pages at 360 pixels wide in German and French, in normal and larger text, and the panel and the fingerprint also on its side and in very large text. On a Fairphone 6: the panel in English and German, and the update from 1.0.33 with a PIN, a wrong and the right one, and the lock when the app is covered. Not tried: a real server.
+
 ## v1.0.33 (2026-12-31)
 
 **Corrected: the privacy text in the settings.** It now also names Gravatar and Plex, which are used for profile pictures if you turn those on, and the ntfy server you chose, with push through ntfy on. What the app connects to hasn't changed.
