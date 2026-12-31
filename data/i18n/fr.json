@@ -687,7 +687,7 @@
 "Seerr's Webhook agent will be turned on and post request and issue events to your push address on your ntfy server.": "L'agent Webhook de Seerr sera activé et publiera les événements de demandes et de problèmes sur votre adresse push de votre serveur ntfy.",
 "Seerr's webhook can now wake SeerrCtrl through ntfy.": "Le webhook de Seerr peut maintenant réveiller SeerrCtrl via ntfy.",
 "Seerr's webhook is set up. Send a test from Seerr or make a request to try it.": "Le webhook de Seerr est configuré. Envoyez un test depuis Seerr ou faites une demande pour l'essayer.",
-"SeerrCtrl has no analytics or tracking. It only talks to your own Seerr server, plus TMDB's images when your server doesn't cache them and plex.tv while you sign in with Plex.": "SeerrCtrl n'a ni statistiques ni pistage. Il ne communique qu'avec votre propre serveur Seerr, plus les images de TMDB quand votre serveur ne les met pas en cache, et plex.tv pendant la connexion avec Plex.",
+"SeerrCtrl has no analytics or tracking. It only talks to your own Seerr server, plus TMDB's images when your server doesn't cache them, plex.tv while you sign in with Plex, and Gravatar and Plex for profile pictures if you turn those on. With push through ntfy on, it also connects to the ntfy server you chose.": "SeerrCtrl n'a ni statistiques ni pistage. Il ne communique qu'avec votre propre serveur Seerr, plus les images de TMDB quand votre serveur ne les met pas en cache, plex.tv pendant la connexion avec Plex, et Gravatar et Plex pour les photos de profil si vous les activez. Si le push via ntfy est activé, l'app se connecte aussi au serveur ntfy que vous avez choisi.",
 "Select all": "Tout sélectionner",
 "Select none": "Ne rien sélectionner",
 "Select several": "Sélectionner plusieurs",

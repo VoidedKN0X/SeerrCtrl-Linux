@@ -174,7 +174,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         prefs::update(|p| p.external_avatars = on);
     }));
     col.append(&g);
-    col.append(&util::label(t("SeerrCtrl has no analytics or tracking. It only talks to your own Seerr server, plus TMDB's images when your server doesn't cache them and plex.tv while you sign in with Plex."), &["caption", "dim-label"]));
+    col.append(&util::label(t("SeerrCtrl has no analytics or tracking. It only talks to your own Seerr server, plus TMDB's images when your server doesn't cache them, plex.tv while you sign in with Plex, and Gravatar and Plex for profile pictures if you turn those on. With push through ntfy on, it also connects to the ntfy server you chose."), &["caption", "dim-label"]));
     // Browsing
     let g = util::group(Some(t("Browsing")));
     g.add(&util::switch_row(Some("view-conceal-symbolic"), t("Hide available titles"), Some(t("Leave out what's already on your media server from discover rows")), p.hide_available, |on| {
