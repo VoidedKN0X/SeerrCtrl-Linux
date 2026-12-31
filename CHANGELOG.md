@@ -4,6 +4,14 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.36 (2026-12-31)
+
+**Fixed:** **Numbers in the server's settings.** A number that you emptied or mistyped could be saved as one of the keys you typed on the way, for example 12 for "12x", and a list of tag IDs with a letter in it was saved without that part. This was so in every version from 1.0.0 to 1.0.35: in the server's settings, the Radarr and Sonarr servers, the override rules, the notification services, the default request limits and a user's own limits. Now a text that is no number is marked in red, and nothing is saved until it's right. If you changed numbers there in SeerrCtrl, look at them once on your server's own web page.
+
+A user's request limits can now also be set when the server says nothing about them yet. When you turn push off or change its address, the connection to your ntfy server closes at once; it stayed open until the app ended.
+
+Tested on a PC with the phone's system and a made-up server: numbers and lists typed key by key, emptied and mistyped on all these pages, with what the server got read back; 400 starts with and without a PIN. The ntfy connection only in an automatic test. On a Fairphone 6: the update from 1.0.35 with a PIN, a wrong and the right PIN. Not tried: a real server.
+
 ## v1.0.35 (2026-12-31)
 
 **Fixed:** **The settings page shows what was read from a file.** After "Restore settings from a file" it went on showing the choices from before until you left it; now it shows the new ones at once and stays where you were. After a window to save a file, the app could now and then close by itself; that is fixed. Tested on a PC with the phone's system and made-up data: settings saved to a file, every choice changed and the file read back, with the page compared before and after and after a restart; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.34 with a PIN, a wrong and the right PIN. Not tried: a real server.
