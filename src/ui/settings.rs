@@ -395,11 +395,12 @@ fn backup_section(win: &Window) -> gtk::Widget {
         filters.append(&filter);
         let dlg = gtk::FileDialog::builder().filters(&filters).build();
         crate::ui::lock::expect_return();
-        dlg.open(Some(w.widget()), gio::Cancellable::NONE, |r| {
+        let w2 = w.clone();
+        dlg.open(Some(w.widget()), gio::Cancellable::NONE, move |r| {
             let Ok(file) = r else { return };
             let text = file.load_contents(gio::Cancellable::NONE).ok().filter(|(b, _)| b.len() <= backup::MAX_BYTES).and_then(|(b, _)| String::from_utf8(b.to_vec()).ok());
             match text.map(|t| backup::parse(&t)) {
-                Some(Ok(b)) => ask_restore(b),
+                Some(Ok(b)) => ask_restore(&w2, b),
                 Some(Err(backup::BackupError::TooNew)) => util::toast(t("That file was made by a newer SeerrCtrl. Update the app first.")),
                 _ => util::toast(t("That isn't a SeerrCtrl settings file")),
             }
@@ -410,7 +411,7 @@ fn backup_section(win: &Window) -> gtk::Widget {
     b.upcast()
 }
 
-fn ask_restore(b: backup::Backup) {
+fn ask_restore(win: &Window, b: backup::Backup) {
     let (on, off) = (t("on"), t("off"));
     let flag = |v: bool| if v { on } else { off };
     let sizes = [t("Small"), t("Medium"), t("Large")];
@@ -432,12 +433,13 @@ fn ask_restore(b: backup::Backup) {
     let list = if lines.is_empty() { t("Nothing: the file has no settings this version knows.").to_string() } else { lines.iter().map(|l| format!("• {l}")).collect::<Vec<_>>().join("\n") };
     let date: String = b.created_at.chars().take(10).collect();
     let body = f("Saved on {a0}. Your settings are replaced with:\n\n{a1}", &[("a0", &if date.is_empty() { "?".to_string() } else { date } as &dyn std::fmt::Display), ("a1", &list as &dyn std::fmt::Display)]);
-    let b = Rc::new(b);
+    let (w, b) = (win.clone(), Rc::new(b));
     util::confirm(t("Restore these settings?"), Some(&body), t("Restore"), false, move || {
         let mut p = prefs::load();
         backup::restore(&b, &mut p);
         let ok = prefs::save(&p);
         notify::schedule();
+        rebuild(&w);
         if ok {
             util::toast(t("Settings restored"));
         }
