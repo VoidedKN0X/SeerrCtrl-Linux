@@ -90,6 +90,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.33" date="2026-12-31">
+      <url type="details">https://github.com/VoidedKN0X/SeerrCtrl-Linux/releases/tag/v1.0.33</url>
+    </release>
     <release version="1.0.32" date="2026-12-30">
       <description>
         <p>With large text, the grey hint in an empty field stays whole: its letters get smaller or its text is shorter; before, its end was cut off. The menu that adds users no longer goes over the edge of the screen with large text, and a setting's long value stands whole below its name instead of cut off beside it. The long title of a sheet, such as the one for a new local user, is whole. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.31 with a PIN, PIN changed, after a restart the old one is refused and the new one opens. On a PC with the phone's system: every page in German and French at twice the text size, the menu and the sheet for a new user opened, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger.</p>

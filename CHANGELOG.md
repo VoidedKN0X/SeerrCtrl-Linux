@@ -4,6 +4,12 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.33 (2026-12-31)
+
+**Corrected: the privacy text in the settings.** It now also names Gravatar and Plex, which are used for profile pictures if you turn those on, and the ntfy server you chose, with push through ntfy on. What the app connects to hasn't changed.
+
+Checked on a PC with the phone's system and made-up data: the settings page in English, Dutch, German and French on a screen of 360 points, also at 1.3 and 2 times the text size. On a Fairphone 6: updated from the last version with an app PIN, a wrong and the right PIN, five starts, the settings page. Not tried: a real finger on the screen.
+
 ## v1.0.32 (2026-12-30)
 
 With large text, the grey hint in an empty field stays whole: its letters get smaller or its text is shorter; before, its end was cut off. The menu that adds users no longer goes over the edge of the screen with large text, and a setting's long value stands whole below its name instead of cut off beside it. The long title of a sheet, such as the one for a new local user, is whole. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.31 with a PIN, PIN changed, after a restart the old one is refused and the new one opens. On a PC with the phone's system: every page in German and French at twice the text size, the menu and the sheet for a new user opened, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger.
