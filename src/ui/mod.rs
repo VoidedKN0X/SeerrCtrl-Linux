@@ -16,6 +16,7 @@ pub mod jsonform;
 pub mod cover;
 pub mod unreadable;
 pub mod lock;
+pub mod panel;
 pub mod media;
 pub mod more;
 pub mod people;

@@ -671,7 +671,7 @@
 "Season {a0}, episode {a1}": "Seizoen {a0}, aflevering {a1}",
 "Seasons": "Seizoenen",
 "Seasons {a0}": "Seizoenen {a0}",
-"Secure connection failed ({a0}). If the server uses a self-signed certificate, turn on the option below.": "De beveiligde verbinding is mislukt ({a0}). Als de server een zelfondertekend certificaat gebruikt, zet dan de optie hieronder aan.",
+"Secure connection failed: this phone doesn't trust the server's certificate. If it is self-signed, turn on the option above.": "De beveiligde verbinding is mislukt: deze telefoon vertrouwt het certificaat van de server niet. Als het zelfondertekend is, zet dan de optie hierboven aan.",
 "See all": "Alles bekijken",
 "See blocklisted media.": "Geblokkeerde media zien.",
 "See issues reported by other users.": "Problemen zien die andere gebruikers meldden.",

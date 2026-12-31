@@ -671,7 +671,7 @@
 "Season {a0}, episode {a1}": "Saison {a0}, épisode {a1}",
 "Seasons": "Saisons",
 "Seasons {a0}": "Saisons {a0}",
-"Secure connection failed ({a0}). If the server uses a self-signed certificate, turn on the option below.": "Échec de la connexion sécurisée ({a0}). Si le serveur utilise un certificat auto-signé, activez l'option ci-dessous.",
+"Secure connection failed: this phone doesn't trust the server's certificate. If it is self-signed, turn on the option above.": "Échec de la connexion sécurisée : ce téléphone ne fait pas confiance au certificat du serveur. S'il est auto-signé, activez l'option ci-dessus.",
 "See all": "Tout voir",
 "See blocklisted media.": "Voir les médias de la liste de blocage.",
 "See issues reported by other users.": "Voir les problèmes signalés par d'autres utilisateurs.",

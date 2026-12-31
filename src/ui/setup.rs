@@ -29,7 +29,7 @@ pub fn cert_dialog(host: &str, fp: &str, changed: bool, cancel: &str, then: impl
     let d = adw::AlertDialog::new(Some(if changed { t("Certificate changed") } else { t("Trust this certificate?") }), Some(&body));
     let fpl = gtk::Label::new(Some(&api::tls::pretty(fp)));
     fpl.set_wrap(true);
-    fpl.set_wrap_mode(gtk::pango::WrapMode::Char);
+    fpl.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     fpl.set_selectable(true);
     fpl.add_css_class("monospace");
     fpl.add_css_class("caption");
@@ -273,7 +273,7 @@ fn connect(s: &Rc<Setup>) {
             }
             Err(e) if api::is_cert_error(&e) => {
                 busy(&s, false);
-                say(&s, Some(&f("Secure connection failed ({a0}). If the server uses a self-signed certificate, turn on the option below.", &[("a0", &util::err_text(&e) as &dyn std::fmt::Display)])));
+                say(&s, Some(t("Secure connection failed: this phone doesn't trust the server's certificate. If it is self-signed, turn on the option above.")));
             }
             Err(e) if !explicit && api::is_no_https(&e) && !crate::nethost::public_plain_http(&api::to_http(&base)) => {
                 busy(&s, false);

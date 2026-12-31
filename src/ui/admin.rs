@@ -893,6 +893,9 @@ fn add_slider(reload: Rc<dyn Fn(bool)>) {
         let r = reload.clone();
         util::save_in(&d2, &col, Some(t("Slider added").into()), async move { api::post("/settings/discover/add", body).await }, move |_| r(true));
     });
+    if let Some(w) = Window::current() {
+        crate::ui::panel::scrolls(&d, w.widget());
+    }
     util::present(&d);
 }
 
