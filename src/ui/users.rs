@@ -752,6 +752,13 @@ fn general(_win: &Window, id: i64) -> gtk::Widget {
                     main[k] = json!("");
                 }
             }
+            if can_quota {
+                for k in ["movieQuotaLimit", "movieQuotaDays", "tvQuotaLimit", "tvQuotaDays"] {
+                    if main.get(k).is_none() {
+                        main[k] = Value::Null;
+                    }
+                }
+            }
             if session::media_server() == MediaServer::Plex {
                 for k in ["watchlistSyncMovies", "watchlistSyncTv"] {
                     if main.get(k).is_none() {
@@ -889,11 +896,10 @@ fn notifications(id: i64) -> gtk::Widget {
                 help.set_text(if b { t("Each ID must be a Discord user ID: 17 to 20 digits.") } else { t("Your Discord user ID, so Seerr can mention you. Separate several with commas.") });
                 if b {
                     help.add_css_class("error");
-                    e.add_css_class("error");
                 } else {
                     help.remove_css_class("error");
-                    e.remove_css_class("error");
                 }
+                form.mark("discordIds", e, !b);
                 form.set("discordIds", json!(ids));
                 save.set_sensitive(form.dirty.get() && !b);
             });

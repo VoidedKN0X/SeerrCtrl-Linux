@@ -70,12 +70,14 @@ impl Spec {
 pub struct Form {
     pub obj: RefCell<Value>,
     pub dirty: Cell<bool>,
+    /// The fields whose text can't be saved as it stands there.
+    wrong: RefCell<HashSet<String>>,
     listeners: RefCell<Vec<Rc<dyn Fn()>>>,
 }
 
 impl Form {
     pub fn new(v: Value) -> Rc<Form> {
-        Rc::new(Form { obj: RefCell::new(v), dirty: Cell::new(false), listeners: RefCell::new(vec![]) })
+        Rc::new(Form { obj: RefCell::new(v), dirty: Cell::new(false), wrong: RefCell::default(), listeners: RefCell::new(vec![]) })
     }
     pub fn get(&self, path: &str) -> Value {
         let o = self.obj.borrow();
@@ -102,6 +104,21 @@ impl Form {
             cur[*parts.last().unwrap()] = value;
         }
         self.dirty.set(true);
+        self.changed();
+    }
+    /// Whether every field holds something that can be saved.
+    pub fn right(&self) -> bool {
+        self.wrong.borrow().is_empty()
+    }
+    /// Marks the field when its text is wrong; nothing of the form can be saved until it's put right.
+    pub fn mark(&self, path: &str, e: &impl IsA<gtk::Widget>, right: bool) {
+        if right {
+            e.remove_css_class("error");
+            self.wrong.borrow_mut().remove(path);
+        } else {
+            e.add_css_class("error");
+            self.wrong.borrow_mut().insert(path.into());
+        }
         self.changed();
     }
     pub fn saved(&self) {
@@ -150,9 +167,25 @@ fn help_row(text: &str) -> gtk::Widget {
     l.upcast()
 }
 
+/// The number typed: null for an empty field, None when the text is no number ("1,5" is one, unless it has to be `whole`).
+fn number(text: &str, whole: bool) -> Option<Value> {
+    let t = text.trim();
+    if t.is_empty() {
+        return Some(Value::Null);
+    }
+    if let Ok(i) = t.parse::<i64>() {
+        return Some(Value::from(i));
+    }
+    t.replace(',', ".").parse::<f64>().ok().filter(|x| !whole && x.is_finite()).map(Value::from)
+}
+
 /// Every field of the form (or of the object at `prefix`) as inputs, grouped like settings.
 pub fn fields(form: &Rc<Form>, spec: &Spec, prefix: &str) -> gtk::Box {
     let out = gtk::Box::new(gtk::Orientation::Vertical, 18);
+    if prefix.is_empty() {
+        // (New fields, with what is in the form.)
+        form.wrong.borrow_mut().clear();
+    }
     let obj = if prefix.is_empty() { form.value() } else { form.get(prefix) };
     let Some(map) = obj.as_object() else { return out };
     let keys: Vec<String> = map.keys().cloned().collect();
@@ -277,8 +310,11 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
             let form = form.clone();
             row.connect_changed(move |e| {
                 let parts: Vec<String> = e.text().split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
-                let v = if numeric { Value::from(parts.iter().filter_map(|s| s.parse::<i64>().ok()).collect::<Vec<_>>()) } else { Value::from(parts) };
-                form.set(&p, v);
+                let v = if numeric { parts.iter().map(|s| s.parse::<i64>().ok()).collect::<Option<Vec<_>>>().map(Value::from) } else { Some(Value::from(parts)) };
+                form.mark(&p, e, v.is_some());
+                if let Some(v) = v {
+                    form.set(&p, v);
+                }
             });
             group.add(&row);
             if let Some(h) = &help {
@@ -294,10 +330,13 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
             let row = adw::EntryRow::builder().title(label).text(text).input_purpose(gtk::InputPurpose::Number).sensitive(!ro).build();
             crate::ui::hint::fits(&row);
             let form = form.clone();
+            let whole = forced == "int" || raw.as_f64().is_some_and(|n| n.fract() == 0.0);
             row.connect_changed(move |e| {
-                let t = e.text().trim().to_string();
-                let v = if t.is_empty() { Value::Null } else if let Ok(i) = t.parse::<i64>() { Value::from(i) } else if let Ok(fl) = t.parse::<f64>() { Value::from(fl) } else { return };
-                form.set(&p, v);
+                let v = number(&e.text(), whole);
+                form.mark(&p, e, v.is_some());
+                if let Some(v) = v {
+                    form.set(&p, v);
+                }
             });
             group.add(&row);
             if let Some(h) = &help {
@@ -358,12 +397,42 @@ pub fn save_button(form: &Rc<Form>, label: &str) -> gtk::Button {
     b.add_css_class("pill");
     b.set_halign(gtk::Align::End);
     crate::ui::fit::button(&b);
-    b.set_sensitive(form.dirty.get());
+    b.set_sensitive(form.dirty.get() && form.right());
     let (b2, f2) = (b.clone(), Rc::downgrade(form));
     form.on_change(move || {
         if let Some(f) = f2.upgrade() {
-            b2.set_sensitive(f.dirty.get());
+            b2.set_sensitive(f.dirty.get() && f.right());
         }
     });
     b
+}
+
+/// `b` (Test, or a Save that's always on) is off while a field is wrong.
+pub fn needs_right(form: &Rc<Form>, b: &gtk::Button) {
+    let (b, f) = (b.clone(), Rc::downgrade(form));
+    form.on_change(move || {
+        if let Some(f) = f.upgrade() {
+            b.set_sensitive(f.right());
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn a_text_that_is_no_number_is_never_another_number() {
+        assert_eq!(number(" 12 ", true), Some(json!(12)));
+        assert_eq!(number("", true), Some(Value::Null));
+        assert_eq!(number("1,5", false), Some(json!(1.5)));
+        for wrong in ["12x", "1,5", "1.5", "1 2", "x"] {
+            assert_eq!(number(wrong, true), None, "{wrong}");
+        }
+        for wrong in ["12x", "1,2,3", "inf", "NaN"] {
+            assert_eq!(number(wrong, false), None, "{wrong}");
+        }
+    }
 }

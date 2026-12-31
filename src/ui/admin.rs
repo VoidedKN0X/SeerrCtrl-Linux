@@ -221,7 +221,7 @@ fn users_settings() -> adw::NavigationPage {
             let (s, f2, p) = (save.clone(), Rc::downgrade(&form), perms.clone());
             Rc::new(move || {
                 if let Some(f2) = f2.upgrade() {
-                    s.set_sensitive(f2.dirty.get() || p.get() != initial);
+                    s.set_sensitive(f2.right() && (f2.dirty.get() || p.get() != initial));
                 }
             })
         };
@@ -572,13 +572,14 @@ fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
                             }
                         });
                     });
+                    jsonform::needs_right(&form, &tb);
                     row.append(&tb);
                     let sb = util::button(t("Save"), &["suggested-action", "pill"]);
                     sb.set_sensitive(form.dirty.get() || id.is_none());
                     let (s2, f4) = (sb.clone(), Rc::downgrade(&form));
                     form.on_change(move || {
                         if let Some(f4) = f4.upgrade() {
-                            s2.set_sensitive(f4.dirty.get() || id.is_none());
+                            s2.set_sensitive(f4.right() && (f4.dirty.get() || id.is_none()));
                         }
                     });
                     let (f2, pg2) = (form.clone(), pg.clone());
@@ -693,6 +694,7 @@ pub fn agent_page(agent: &'static str) -> adw::NavigationPage {
             let (body, p) = (f2.value(), p2.clone());
             util::act(Some(t("Test notification sent").into()), async move { api::post(&format!("{p}/test"), body).await }, |_| {});
         });
+        jsonform::needs_right(&form, &test);
         row.append(&test);
         let save = jsonform::save_button(&form, t("Save"));
         let f2 = form.clone();
@@ -1175,6 +1177,7 @@ fn overrides() -> adw::NavigationPage {
                 util::margins(&c, 6, 16, 16);
                 c.append(&jsonform::fields(&form, &spec, ""));
                 let save = util::button(t("Save"), &["suggested-action", "pill"]);
+                jsonform::needs_right(&form, &save);
                 c.append(&save);
                 let d = adw::Dialog::builder().title(f("Edit rule {a0}", &[("a0", &id as &dyn std::fmt::Display)])).content_width(480).content_height(600).build();
                 let tv = adw::ToolbarView::new();
