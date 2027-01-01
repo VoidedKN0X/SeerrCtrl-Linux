@@ -534,7 +534,8 @@ fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
                         .help("activeProfileId", if tr.is_none() { t("Test the connection to pick from the server's profiles") } else { "" })
                         .types(&[("tags", "intlist"), ("animeTags", "intlist"), ("activeProfileId", "int"), ("activeAnimeProfileId", "int"), ("activeLanguageProfileId", "int"), ("activeAnimeLanguageProfileId", "int")])
                         .order(&["name", "hostname", "port", "useSsl", "apiKey", "baseUrl", "is4k", "isDefault"])
-                        .also(&["baseUrl", "externalUrl"]);
+                        // (Seerr doesn't add the switches to a server that was set up before it had them.)
+                        .also(&["baseUrl", "externalUrl", "syncEnabled", "preventSearch", "tagRequests"]);
                     if kind == "sonarr" {
                         spec = spec.also(&["activeAnimeProfileId", "activeAnimeDirectory", "activeLanguageProfileId", "activeAnimeLanguageProfileId", "animeTags"]);
                     }
@@ -716,6 +717,7 @@ pub fn agent_page(agent: &'static str) -> adw::NavigationPage {
                 ("messageThreadId", t("Thread ID")), ("supportVariables", t("Support URL variables")), ("priority", t("Priority")), ("sound", t("Sound")), ("url", t("Server URL")),
                 ("token", if agent == "ntfy" { t("Access token") } else { t("Application token") }), ("topic", t("Topic")), ("webhookThreadId", t("Thread ID")),
                 ("username", t("User")), ("password", t("Password")), ("authMethodUsernamePassword", t("Sign in with username and password")), ("authMethodToken", t("Sign in with an access token")),
+                ("webhookRoleId", t("Notification role ID")), ("locale", t("Notification language")), ("useUserLocale", t("Use the recipient's language")), ("usePublicLogo", t("Use the public Seerr logo")),
             ])
             .also(&agent_also(agent, &version))
             .multiline(&["pgpPrivateKey", "jsonPayload"]);

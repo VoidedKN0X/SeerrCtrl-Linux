@@ -42,7 +42,7 @@ const TEXTS: [&str; 48] = [
 ];
 
 /// Seerr's settings that are on or off and may hold nothing.
-const SWITCHES: [&str; 4] = ["useSsl", "supportVariables", "authMethodUsernamePassword", "authMethodToken"];
+const SWITCHES: [&str; 7] = ["useSsl", "supportVariables", "authMethodUsernamePassword", "authMethodToken", "syncEnabled", "preventSearch", "tagRequests"];
 
 /// What a field is shown as.
 #[derive(Debug, PartialEq)]
