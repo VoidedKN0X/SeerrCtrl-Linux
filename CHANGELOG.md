@@ -4,6 +4,17 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.37 (2027-01-01)
+
+**Fixed:** **A port in the server's settings has to be a number from 1 to 65535.** For the proxy, the mail server, the media server and the Radarr and Sonarr servers another number was sent to the server. Now it's marked in red, and nothing is saved until it's right.
+
+- In the metadata settings the two fields are called "Series" and "Anime", and libraries say "Movies" or "Series", in the phone's language.
+- Ratings and file sizes have a decimal comma in Dutch, French and German.
+- Long German words break where a syllable ends.
+- A file read at the very moment it is saved for the first time no longer counts as damaged.
+
+Tested on a PC with the phone's system and a made-up server: port 0, 65535, 65536 and an emptied one, a server that already had a wrong port changed in another field, and what the server got read back; all pages in German with large text; a missing and a damaged lock file. On a Fairphone 6: the update from 1.0.36 with a PIN, a wrong and the right PIN, and locking again. Not tried: a real server.
+
 ## v1.0.36 (2026-12-31)
 
 **Fixed:** **Numbers in the server's settings.** A number that you emptied or mistyped could be saved as one of the keys you typed on the way, for example 12 for "12x", and a list of tag IDs with a letter in it was saved without that part. This was so in every version from 1.0.0 to 1.0.35: in the server's settings, the Radarr and Sonarr servers, the override rules, the notification services, the default request limits and a user's own limits. Now a text that is no number is marked in red, and nothing is saved until it's right. If you changed numbers there in SeerrCtrl, look at them once on your server's own web page.

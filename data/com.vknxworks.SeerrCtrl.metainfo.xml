@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.37" date="2027-01-01">
+      <description>
+        <p>A port in the server's settings has to be a number from 1 to 65535. For the proxy, the mail server, the media server and the Radarr and Sonarr servers another number was sent to the server. Now it's marked in red, and nothing is saved until it's right.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SeerrCtrl-Linux/releases/tag/v1.0.37</url>
+    </release>
     <release version="1.0.36" date="2026-12-31">
       <description>
         <p>Numbers in the server's settings. A number that you emptied or mistyped could be saved as one of the keys you typed on the way, for example 12 for "12x", and a list of tag IDs with a letter in it was saved without that part. This was so in every version from 1.0.0 to 1.0.35: in the server's settings, the Radarr and Sonarr servers, the override rules, the notification services, the default request limits and a user's own limits. Now a text that is no number is marked in red, and nothing is saved until it's right. If you changed numbers there in SeerrCtrl, look at them once on your server's own web page.</p>
