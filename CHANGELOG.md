@@ -4,6 +4,17 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.38 (2027-01-01)
+
+**Fixed:** **Settings that Seerr leaves out of its answer while they are empty can now be filled in.** They were missing from the app's pages: the user and password of the mail server and its PGP key, the name and picture of the Discord bot, the sign-in for ntfy, the authorization header of the webhook, the anime profile, folder and tags of a Sonarr server, the address base and external address of Radarr, Sonarr and Tautulli, and your own Pushbullet and Pushover tokens. They are only sent once something is typed there.
+
+- A Sonarr server without a language profile can be added. Seerr refused it, because the app sent that field with nothing in it.
+- A number that the server holds as empty (a port, the blocklisted tags limit, a priority) is shown as a number field again. It had become a text field, and what was typed there was sent as text.
+- A number that Seerr can't do without can't be saved empty any more: the field is marked in red.
+- A setting the app doesn't know, with nothing in it, is shown as "Not set" and can't be changed.
+
+Tested on a PC with the phone's system and a made-up server that answers as Seerr's source code says: most of the settings above filled in and saved, some emptied again, a new Sonarr server added, and everything the server got compared; all pages in German with large text. On a Fairphone 6: the update from 1.0.37 with a PIN, a wrong and the right PIN, and locking again. Not tried: a real server, Plex, Overseerr, the PGP key and the address base of Radarr.
+
 ## v1.0.37 (2027-01-01)
 
 **Fixed:** **A port in the server's settings has to be a number from 1 to 65535.** For the proxy, the mail server, the media server and the Radarr and Sonarr servers another number was sent to the server. Now it's marked in red, and nothing is saved until it's right.
