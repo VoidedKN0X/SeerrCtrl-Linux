@@ -1038,5 +1038,10 @@
 "Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
 "Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd.",
 "Reset sliders?": "Rijen resetten?",
-"The Discover page goes back to how Seerr set it up at the start, for everyone on this server. Sliders you added are deleted.": "De pagina Ontdekken wordt weer zoals Seerr die in het begin had ingesteld, voor iedereen op deze server. Rijen die je hebt toegevoegd, worden verwijderd."
+"The Discover page goes back to how Seerr set it up at the start, for everyone on this server. Sliders you added are deleted.": "De pagina Ontdekken wordt weer zoals Seerr die in het begin had ingesteld, voor iedereen op deze server. Rijen die je hebt toegevoegd, worden verwijderd.",
+"Sign in with username and password": "Aanmelden met gebruikersnaam en wachtwoord",
+"Sign in with an access token": "Aanmelden met een toegangstoken",
+"Pushbullet access token": "Pushbullet-toegangstoken",
+"Pushover application token": "Pushover-toepassingstoken",
+"Pushover user key": "Pushover-gebruikerssleutel"
 }

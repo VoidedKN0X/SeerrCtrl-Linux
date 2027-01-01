@@ -61,7 +61,7 @@ pub fn section_page(win: &Window, section: &str) -> adw::NavigationPage {
         "network" => settings_form(t("Network settings"), "/settings/network", network_spec(), false, false),
         "mediaserver" => media_server(),
         "metadata" => settings_form(t("Metadata"), "/settings/metadatas", Spec::default().labels(&[("tv", t("Series")), ("anime", t("Anime"))]), true, false),
-        "tautulli" => settings_form(t("Tautulli"), "/settings/tautulli", Spec::default().labels(&[("urlBase", t("URL base")), ("externalUrl", t("External URL"))]), false, false),
+        "tautulli" => settings_form(t("Tautulli"), "/settings/tautulli", Spec::default().labels(&[("urlBase", t("URL base")), ("externalUrl", t("External URL"))]).types(&[("port", "int")]).also(&["hostname", "port", "useSsl", "urlBase", "apiKey", "externalUrl"]), false, false),
         "services" => services(win),
         "notifications" => agents_page(win),
         "discover" => sliders(),
@@ -262,6 +262,9 @@ fn media_server() -> adw::NavigationPage {
             .labels(&[("ip", t("Hostname or IP")), ("useSsl", t("Use SSL")), ("urlBase", t("URL base")), ("externalHostname", t("External URL")), ("jellyfinForgotPasswordUrl", t("Forgot password URL")), ("webAppUrl", t("Web app URL"))]);
         // (Seerr asks the media server itself for its name.)
         spec = spec.read_only(&["name"]);
+        if key == "plex" {
+            spec = spec.also(&["webAppUrl"]);
+        }
         let form = Form::new(data);
         col.append(&jsonform::fields(&form, &spec, ""));
         let save = jsonform::save_button(&form, t("Save connection"));
@@ -466,6 +469,15 @@ fn new_service(kind: &str) -> Value {
     v
 }
 
+/// The server as it is sent. (Without a language profile, Seerr takes the name left out, but not with nothing in it.)
+fn service_body(form: &Form) -> Value {
+    let mut v = form.value_without(&["id"]);
+    if let Some(o) = v.as_object_mut() {
+        o.retain(|k, v| k != "activeLanguageProfileId" || !v.is_null());
+    }
+    v
+}
+
 fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
     let label = if kind == "radarr" { t("Radarr") } else { t("Sonarr") };
     let slot = util::Slot::new();
@@ -521,7 +533,11 @@ fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
                         ])
                         .help("activeProfileId", if tr.is_none() { t("Test the connection to pick from the server's profiles") } else { "" })
                         .types(&[("tags", "intlist"), ("animeTags", "intlist"), ("activeProfileId", "int"), ("activeAnimeProfileId", "int"), ("activeLanguageProfileId", "int"), ("activeAnimeLanguageProfileId", "int")])
-                        .order(&["name", "hostname", "port", "useSsl", "apiKey", "baseUrl", "is4k", "isDefault"]);
+                        .order(&["name", "hostname", "port", "useSsl", "apiKey", "baseUrl", "is4k", "isDefault"])
+                        .also(&["baseUrl", "externalUrl"]);
+                    if kind == "sonarr" {
+                        spec = spec.also(&["activeAnimeProfileId", "activeAnimeDirectory", "activeLanguageProfileId", "activeAnimeLanguageProfileId", "animeTags"]);
+                    }
                     if !profiles.is_empty() {
                         spec = spec.choice("activeProfileId", profiles.clone()).choice("activeAnimeProfileId", profiles.clone());
                     }
@@ -562,7 +578,7 @@ fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
                     let tb = util::button(t("Test"), &["pill"]);
                     let (f2, test2, d2) = (form.clone(), test.clone(), draw2.clone());
                     tb.connect_clicked(move |_| {
-                        let body = f2.value_without(&["id"]);
+                        let body = service_body(&f2);
                         let (f3, test3, d3) = (f2.clone(), test2.clone(), d2.clone());
                         util::act(Some(f("Connected to {a0}", &[("a0", &label as &dyn std::fmt::Display)])), async move { api::post(&format!("/settings/{kind}/test"), body).await }, move |res| {
                             if let Some(u) = res.s("urlBase") {
@@ -589,7 +605,7 @@ fn service_editor(kind: &'static str, id: Option<i64>) -> adw::NavigationPage {
                     let (f2, pg2) = (form.clone(), pg.clone());
                     sb.connect_clicked(move |_| {
                         // The number is in the address; in the body Seerr refuses it ("read-only").
-                        let body = f2.value_without(&["id"]);
+                        let body = service_body(&f2);
                         let pg3 = pg2.clone();
                         util::act(Some(t("Saved").into()), async move { match id { None => api::post(&format!("/settings/{kind}"), body).await, Some(id) => api::put(&format!("/settings/{kind}/{id}"), body).await } }, move |_| pop(&pg3));
                     });
@@ -655,10 +671,37 @@ fn agents_page(win: &Window) -> adw::NavigationPage {
     util::page(t("Notifications"), slot.widget()).0
 }
 
+/// An agent's settings that Seerr leaves out of its answer while they aren't set, for a server of this version.
+fn agent_also(agent: &str, version: &str) -> Vec<&'static str> {
+    let num: Vec<u32> = version.trim_start_matches('v').split(['.', '-']).map_while(|p| p.parse().ok()).collect();
+    // (A development version has no number. Older servers would keep what they don't know without using it.)
+    let since = |a: u32, b: u32| !version.is_empty() && (num.len() < 2 || (num[0], num[1]) >= (a, b));
+    let mut keys = match agent {
+        "email" => vec!["options.authUser", "options.authPass", "options.pgpPrivateKey", "options.pgpPassword"],
+        "discord" => vec!["options.botUsername", "options.botAvatarUrl"],
+        "telegram" => vec!["options.botUsername"],
+        "pushbullet" => vec!["options.channelTag"],
+        "webhook" => vec!["options.authHeader"],
+        "ntfy" => vec!["options.authMethodUsernamePassword", "options.username", "options.password", "options.authMethodToken", "options.token"],
+        _ => vec![],
+    };
+    if agent == "webhook" && since(3, 0) {
+        keys.push("options.supportVariables");
+    }
+    if agent == "discord" && since(3, 4) {
+        keys.push("options.webhookThreadId");
+    }
+    keys
+}
+
 pub fn agent_page(agent: &'static str) -> adw::NavigationPage {
     let name = agents().into_iter().find(|a| a.0 == agent).map(|a| a.1).unwrap_or(agent);
     let slot = util::Slot::new();
-    util::load(&slot, move || async move { api::get(&format!("/settings/notifications/{agent}"), &[]).await }, move |data| {
+    let get = move || async move {
+        let data = api::get(&format!("/settings/notifications/{agent}"), &[]).await?;
+        Ok((data, api::get("/status", &[]).await.ok().and_then(|s| s.s("version")).unwrap_or_default()))
+    };
+    util::load(&slot, get, move |(data, version)| {
         let path = format!("/settings/notifications/{agent}");
         let form = Form::new(data);
         let spec = Spec::default()
@@ -671,8 +714,10 @@ pub fn agent_page(agent: &'static str) -> adw::NavigationPage {
                 ("userEmailRequired", t("Require user email")), ("pgpPrivateKey", t("PGP private key")), ("pgpPassword", t("PGP password")), ("accessToken", t("Access token")),
                 ("channelTag", t("Channel tag")), ("userToken", t("User key")), ("botUsername", t("Bot username")), ("botAvatarUrl", t("Bot avatar URL")), ("enableMentions", t("Enable mentions")),
                 ("messageThreadId", t("Thread ID")), ("supportVariables", t("Support URL variables")), ("priority", t("Priority")), ("sound", t("Sound")), ("url", t("Server URL")),
-                ("token", t("Application token")), ("topic", t("Topic")),
+                ("token", if agent == "ntfy" { t("Access token") } else { t("Application token") }), ("topic", t("Topic")), ("webhookThreadId", t("Thread ID")),
+                ("username", t("User")), ("password", t("Password")), ("authMethodUsernamePassword", t("Sign in with username and password")), ("authMethodToken", t("Sign in with an access token")),
             ])
+            .also(&agent_also(agent, &version))
             .multiline(&["pgpPrivateKey", "jsonPayload"]);
         let col = util::vbox(14);
         col.append(&jsonform::fields(&form, &spec, ""));
@@ -1225,4 +1270,28 @@ fn overrides() -> adw::NavigationPage {
     // The closure holds itself through reload: let go of it when the screen closes (release.rs).
     crate::ui::release::on_close(&*slot.widget(), { let c = reload.clone(); move || drop(c.take()) });
     util::page(t("Override rules"), slot.widget()).0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_agent_offers_what_its_server_knows() {
+        for (version, thread, variables) in [("2.7.3", false, false), ("3.0.1", false, true), ("3.3.0", false, true), ("3.4.0", true, true), ("v3.5.0", true, true), ("develop-0a1b2c", true, true), ("", false, false)] {
+            assert_eq!(agent_also("discord", version).contains(&"options.webhookThreadId"), thread, "{version}");
+            assert_eq!(agent_also("webhook", version).contains(&"options.supportVariables"), variables, "{version}");
+        }
+        assert!(agent_also("email", "").contains(&"options.authUser"));
+        assert!(agent_also("slack", "3.5.0").is_empty());
+    }
+
+    #[test]
+    fn a_new_sonarr_without_a_language_profile_can_be_saved() {
+        let form = Form::new(new_service("sonarr"));
+        let body = service_body(&form);
+        assert!(body.get("activeLanguageProfileId").is_none() && body.get("activeAnimeProfileId") == Some(&Value::Null));
+        form.set("activeLanguageProfileId", json!(1));
+        assert_eq!(service_body(&form)["activeLanguageProfileId"], json!(1));
+    }
 }

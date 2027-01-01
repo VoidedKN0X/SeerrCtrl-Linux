@@ -1038,5 +1038,10 @@
 "Confirm with your phone's password": "Bestätige mit dem Passwort deines Smartphones",
 "Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht.",
 "Reset sliders?": "Slider zurücksetzen?",
-"The Discover page goes back to how Seerr set it up at the start, for everyone on this server. Sliders you added are deleted.": "Die Seite „Entdecken“ wird wieder so, wie Seerr sie am Anfang eingerichtet hat, für alle auf diesem Server. Slider, die du hinzugefügt hast, werden gelöscht."
+"The Discover page goes back to how Seerr set it up at the start, for everyone on this server. Sliders you added are deleted.": "Die Seite „Entdecken“ wird wieder so, wie Seerr sie am Anfang eingerichtet hat, für alle auf diesem Server. Slider, die du hinzugefügt hast, werden gelöscht.",
+"Sign in with username and password": "Mit Benutzername und Passwort anmelden",
+"Sign in with an access token": "Mit Zugriffstoken anmelden",
+"Pushbullet access token": "Pushbullet-Zugriffstoken",
+"Pushover application token": "Pushover-Anwendungstoken",
+"Pushover user key": "Pushover-Benutzerschlüssel"
 }

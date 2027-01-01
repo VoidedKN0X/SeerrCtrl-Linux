@@ -874,7 +874,9 @@ fn notifications(id: i64) -> gtk::Widget {
         }
         let spec = Spec::default()
             .hide(&hide)
-            .labels(&[("pgpKey", t("PGP public key (email)")), ("telegramChatId", t("Telegram chat ID")), ("telegramMessageThreadId", t("Telegram thread ID")), ("telegramSendSilently", t("Telegram: send silently")), ("pushoverSound", t("Pushover sound"))])
+            .labels(&[("pgpKey", t("PGP public key (email)")), ("telegramChatId", t("Telegram chat ID")), ("telegramMessageThreadId", t("Telegram thread ID")), ("telegramSendSilently", t("Telegram: send silently")), ("pushoverSound", t("Pushover sound")),
+                ("pushbulletAccessToken", t("Pushbullet access token")), ("pushoverApplicationToken", t("Pushover application token")), ("pushoverUserKey", t("Pushover user key"))])
+            .also(&["pgpKey", "pushbulletAccessToken", "pushoverApplicationToken", "pushoverUserKey", "pushoverSound", "telegramChatId", "telegramMessageThreadId", "telegramSendSilently"])
             .multiline(&["pgpKey"])
             .types(&[("pgpKey", "string"), ("pushbulletAccessToken", "string"), ("pushoverApplicationToken", "string"), ("pushoverUserKey", "string"), ("pushoverSound", "string"), ("telegramChatId", "string"), ("telegramMessageThreadId", "string"), ("telegramSendSilently", "bool")]);
         let form = Form::new(n.clone());

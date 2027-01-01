@@ -25,6 +25,48 @@ pub struct Spec {
     pub multiline: HashSet<String>,
     /// Listed fields come first, in this order.
     pub order: Vec<String>,
+    /// Shown also when the answer leaves them out (Seerr does while they aren't set), and only sent with a value.
+    pub also: Vec<String>,
+}
+
+/// Seerr's settings that are always a whole number: shown as one even when the server holds nothing there.
+/// (Numbers that may be left empty are named "int" by their screen.)
+const NUMBERS: [&str; 7] = ["port", "smtpPort", "priority", "blocklistedTagsLimit", "apiRequestTimeout", "forceMinTtl", "forceMaxTtl"];
+
+/// Seerr's settings that are a text.
+const TEXTS: [&str; 48] = [
+    "applicationTitle", "applicationUrl", "discoverRegion", "streamingRegion", "originalLanguage", "blocklistRegion", "blocklistLanguage", "blocklistedTags", "youtubeUrl", "locale",
+    "name", "ip", "hostname", "urlBase", "apiKey", "externalUrl", "webAppUrl", "externalHostname", "jellyfinForgotPasswordUrl", "user", "password", "bypassFilter", "baseUrl",
+    "activeDirectory", "activeAnimeDirectory", "emailFrom", "senderName", "smtpHost", "authUser", "authPass", "pgpPrivateKey", "pgpPassword", "botUsername", "botAvatarUrl",
+    "webhookUrl", "webhookRoleId", "webhookThreadId", "authHeader", "botAPI", "chatId", "messageThreadId", "accessToken", "channelTag", "userToken", "token", "topic", "tags", "username",
+];
+
+/// Seerr's settings that are on or off and may hold nothing.
+const SWITCHES: [&str; 4] = ["useSsl", "supportVariables", "authMethodUsernamePassword", "authMethodToken"];
+
+/// What a field is shown as.
+#[derive(Debug, PartialEq)]
+enum Kind {
+    Switch,
+    List,
+    Number,
+    Text,
+    /// Nothing there, and not known what Seerr takes: shown, not edited.
+    Unset,
+}
+
+fn kind(key: &str, raw: &Value, forced: &str) -> Kind {
+    match (raw, forced) {
+        (Value::Bool(_), _) | (Value::Null, "bool") => Kind::Switch,
+        (Value::Array(_), _) | (Value::Null, "intlist") => Kind::List,
+        (Value::Number(_), _) | (_, "int" | "number") => Kind::Number,
+        (Value::String(_), _) if NUMBERS.contains(&key) => Kind::Number,
+        (Value::String(_), _) | (_, "string") => Kind::Text,
+        _ if SWITCHES.contains(&key) => Kind::Switch,
+        _ if NUMBERS.contains(&key) => Kind::Number,
+        _ if TEXTS.contains(&key) => Kind::Text,
+        _ => Kind::Unset,
+    }
 }
 
 impl Spec {
@@ -64,12 +106,18 @@ impl Spec {
         self.order = keys.iter().map(|k| k.to_string()).collect();
         self
     }
+    pub fn also(mut self, keys: &[&str]) -> Self {
+        self.also.extend(keys.iter().map(|k| k.to_string()));
+        self
+    }
 }
 
 /// An editable copy of a JSON object; changes are reported to the listeners (Save buttons).
 pub struct Form {
     pub obj: RefCell<Value>,
     pub dirty: Cell<bool>,
+    /// What the server has, as far as known: read, or last saved.
+    there: RefCell<Value>,
     /// The fields whose text can't be saved as it stands there.
     wrong: RefCell<HashSet<String>>,
     listeners: RefCell<Vec<Rc<dyn Fn()>>>,
@@ -77,18 +125,31 @@ pub struct Form {
 
 impl Form {
     pub fn new(v: Value) -> Rc<Form> {
-        Rc::new(Form { obj: RefCell::new(v), dirty: Cell::new(false), wrong: RefCell::default(), listeners: RefCell::new(vec![]) })
+        Rc::new(Form { there: RefCell::new(v.clone()), obj: RefCell::new(v), dirty: Cell::new(false), wrong: RefCell::default(), listeners: RefCell::new(vec![]) })
     }
     pub fn get(&self, path: &str) -> Value {
-        let o = self.obj.borrow();
-        let mut cur = &*o;
-        for p in path.split('.') {
-            match cur.get(p) {
-                Some(v) => cur = v,
-                None => return Value::Null,
+        at(&self.obj.borrow(), path).cloned().unwrap_or(Value::Null)
+    }
+    /// Whether the server has nothing there.
+    fn has_nothing(&self, path: &str) -> bool {
+        at(&self.there.borrow(), path).is_none_or(Value::is_null)
+    }
+    /// From a field: what the server left out stays left out while nothing is filled in.
+    fn put(&self, path: &str, value: Value) {
+        let empty = value.is_null() || value.as_str() == Some("") || value.as_array().is_some_and(|a| a.is_empty());
+        if empty && at(&self.there.borrow(), path).is_none() {
+            let (parent, key) = path.rsplit_once('.').unwrap_or(("", path));
+            let mut o = self.obj.borrow_mut();
+            let parent = if parent.is_empty() { Some(&mut *o) } else { o.pointer_mut(&format!("/{}", parent.replace('.', "/"))) };
+            if let Some(m) = parent.and_then(|p| p.as_object_mut()) {
+                m.remove(key);
             }
+        } else {
+            self.set(path, value);
+            return;
         }
-        cur.clone()
+        self.dirty.set(true);
+        self.changed();
     }
     pub fn set(&self, path: &str, value: Value) {
         {
@@ -122,6 +183,7 @@ impl Form {
         self.changed();
     }
     pub fn saved(&self) {
+        self.there.replace(self.value());
         self.dirty.set(false);
         self.changed();
     }
@@ -145,6 +207,10 @@ impl Form {
         }
         v
     }
+}
+
+fn at<'a>(v: &'a Value, path: &str) -> Option<&'a Value> {
+    path.split('.').try_fold(v, |v, p| v.get(p))
 }
 
 fn is_secret(key: &str) -> bool {
@@ -179,7 +245,7 @@ fn number(text: &str, whole: bool) -> Option<Value> {
     t.replace(',', ".").parse::<f64>().ok().filter(|x| !whole && x.is_finite()).map(Value::from)
 }
 
-/// A port field takes 1 to 65535 only (an empty one is the server's to judge: some may be empty).
+/// A port field takes 1 to 65535 only (whether it may be empty is up to the field).
 fn port_right(key: &str, v: &Value) -> bool {
     !(key == "port" || key.ends_with("Port")) || v.is_null() || v.as_i64().is_some_and(|n| (1..=65535).contains(&n))
 }
@@ -192,7 +258,13 @@ pub fn fields(form: &Rc<Form>, spec: &Spec, prefix: &str) -> gtk::Box {
         form.wrong.borrow_mut().clear();
     }
     let obj = if prefix.is_empty() { form.value() } else { form.get(prefix) };
-    let Some(map) = obj.as_object() else { return out };
+    let Some(mut map) = obj.as_object().cloned() else { return out };
+    for k in &spec.also {
+        let (parent, k) = k.rsplit_once('.').unwrap_or(("", k));
+        if parent == prefix && !map.contains_key(k) {
+            map.insert(k.into(), Value::Null);
+        }
+    }
     let keys: Vec<String> = map.keys().cloned().collect();
     let full = |k: &str| if prefix.is_empty() { k.to_string() } else { format!("{prefix}.{k}") };
     let mut ordered: Vec<String> = spec.order.iter().filter_map(|o| {
@@ -286,14 +358,14 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
             if let Some((v, _)) = items.get(r.selected() as usize) {
                 // Back to what the server has: exactly that, not a text made of it.
                 let val = if *v == cur { was.clone() } else if as_int { v.parse::<i64>().map(Value::from).unwrap_or_else(|_| Value::from(v.clone())) } else { Value::from(v.clone()) };
-                form.set(&p, val);
+                form.put(&p, val);
             }
         });
         group.add(&row);
         return;
     }
-    match &raw {
-        Value::Bool(_) | Value::Null if raw.is_boolean() || forced == "bool" => {
+    match kind(key, &raw, &forced) {
+        Kind::Switch => {
             let row = adw::SwitchRow::builder().title(label).active(raw.as_bool().unwrap_or(false)).sensitive(!ro).build();
             if let Some(h) = &help {
                 row.set_subtitle(&glib::markup_escape_text(h));
@@ -302,7 +374,8 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
             row.connect_active_notify(move |r| form.set(&p, Value::Bool(r.is_active())));
             group.add(&row);
         }
-        Value::Array(a) => {
+        Kind::List => {
+            let a = raw.as_array().cloned().unwrap_or_default();
             if a.iter().any(|x| x.is_object() || x.is_array()) {
                 let row = adw::ActionRow::builder().title(label).subtitle(f("{a0} entries (edit in the web UI)", &[("a0", &a.len() as &dyn std::fmt::Display)])).build();
                 group.add(&row);
@@ -318,7 +391,7 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 let v = if numeric { parts.iter().map(|s| s.parse::<i64>().ok()).collect::<Option<Vec<_>>>().map(Value::from) } else { Some(Value::from(parts)) };
                 form.mark(&p, e, v.is_some());
                 if let Some(v) = v {
-                    form.set(&p, v);
+                    form.put(&p, v);
                 }
             });
             group.add(&row);
@@ -326,7 +399,7 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 group.add(&help_row(h));
             }
         }
-        _ if raw.is_number() || forced == "int" || forced == "number" => {
+        Kind::Number => {
             let text = match &raw {
                 Value::Number(n) => n.as_f64().filter(|f| f.fract() == 0.0).map(|f| (f as i64).to_string()).unwrap_or_else(|| n.to_string()),
                 Value::Null => String::new(),
@@ -336,12 +409,14 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
             crate::ui::hint::fits(&row);
             let form = form.clone();
             let name = key.to_string();
-            let whole = forced == "int" || raw.as_f64().is_some_and(|n| n.fract() == 0.0);
+            let whole = forced == "int" || NUMBERS.contains(&key) || raw.as_f64().is_some_and(|n| n.fract() == 0.0);
+            // (A number Seerr can't do without isn't saved empty, unless the server has nothing there either.)
+            let may_be_empty = forced == "int" || forced == "number";
             row.connect_changed(move |e| {
-                let v = number(&e.text(), whole).filter(|v| port_right(&name, v));
+                let v = number(&e.text(), whole).filter(|v| port_right(&name, v) && (!v.is_null() || may_be_empty || form.has_nothing(&p)));
                 form.mark(&p, e, v.is_some());
                 if let Some(v) = v {
-                    form.set(&p, v);
+                    form.put(&p, v);
                 }
             });
             group.add(&row);
@@ -349,7 +424,8 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 group.add(&help_row(h));
             }
         }
-        _ => {
+        Kind::Unset => group.add(&adw::ActionRow::builder().title(label).subtitle(t("Not set")).build()),
+        Kind::Text => {
             let text = raw.as_str().map(str::to_string).unwrap_or_default();
             if spec.multiline.contains(path) || spec.multiline.contains(key) {
                 let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
@@ -368,7 +444,7 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 let form = form.clone();
                 // The buffer isn't a widget (release.rs doesn't drop its handlers): drop them with the view.
                 crate::ui::release::on_close(&tv, { let b: gtk::glib::Object = tv.buffer().upcast(); move || unsafe { gtk::glib::gobject_ffi::g_signal_handlers_destroy(b.as_ptr()) } });
-                tv.buffer().connect_changed(move |buf| form.set(&p, Value::from(buf.text(&buf.start_iter(), &buf.end_iter(), false).to_string())));
+                tv.buffer().connect_changed(move |buf| form.put(&p, Value::from(buf.text(&buf.start_iter(), &buf.end_iter(), false).to_string())));
                 crate::ui::util::follows_cursor(&tv);
                 b.append(&tv);
                 group.add(&b);
@@ -378,14 +454,14 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
                 // (Read-only, but the eye still shows it, and it can be copied.)
                 row.set_editable(!ro);
                 let form = form.clone();
-                row.connect_changed(move |e| form.set(&p, Value::from(e.text().to_string())));
+                row.connect_changed(move |e| form.put(&p, Value::from(e.text().to_string())));
                 group.add(&row);
             } else {
                 let row = adw::EntryRow::builder().title(label).text(text).build();
                 crate::ui::hint::fits(&row);
                 row.set_editable(!ro);
                 let form = form.clone();
-                row.connect_changed(move |e| form.set(&p, Value::from(e.text().to_string())));
+                row.connect_changed(move |e| form.put(&p, Value::from(e.text().to_string())));
                 group.add(&row);
             }
             if let Some(h) = &help {
@@ -440,6 +516,47 @@ mod tests {
         for wrong in ["12x", "1,2,3", "inf", "NaN"] {
             assert_eq!(number(wrong, false), None, "{wrong}");
         }
+    }
+
+    #[test]
+    fn a_null_is_shown_as_what_seerr_takes_there() {
+        let null = Value::Null;
+        for key in NUMBERS {
+            for v in [null.clone(), json!(5), json!("5")] {
+                assert_eq!(kind(key, &v, ""), Kind::Number, "{key} {v}");
+            }
+        }
+        for key in TEXTS {
+            assert_eq!(kind(key, &null, ""), Kind::Text, "{key}");
+        }
+        for key in SWITCHES {
+            assert_eq!(kind(key, &null, ""), Kind::Switch, "{key}");
+        }
+        assert_eq!(kind("somethingNew", &null, ""), Kind::Unset);
+        assert_eq!(kind("somethingNew", &json!("x"), ""), Kind::Text);
+        assert_eq!(kind("somethingNew", &json!(1), ""), Kind::Number);
+        assert_eq!(kind("port", &null, "int"), Kind::Number);
+        assert_eq!(kind("tags", &null, "intlist"), Kind::List);
+        assert_eq!(kind("tags", &null, "string"), Kind::Text);
+        assert_eq!(kind("telegramSendSilently", &null, "bool"), Kind::Switch);
+    }
+
+    #[test]
+    fn what_was_left_out_is_only_sent_with_a_value() {
+        let form = Form::new(json!({"a": "x", "options": {"b": "y", "c": null}}));
+        form.put("options.new", json!("z"));
+        assert_eq!(form.value(), json!({"a": "x", "options": {"b": "y", "c": null, "new": "z"}}));
+        form.put("options.new", json!(""));
+        form.put("top", Value::Null);
+        form.put("options.b", json!(""));
+        assert_eq!(form.value(), json!({"a": "x", "options": {"b": "", "c": null}}));
+        // Saved with a value, then emptied: the server has to be told.
+        form.put("options.new", json!("z"));
+        assert!(form.has_nothing("options.new") && form.has_nothing("options.c") && !form.has_nothing("options.b"));
+        form.saved();
+        assert!(!form.has_nothing("options.new"));
+        form.put("options.new", json!(""));
+        assert_eq!(form.value(), json!({"a": "x", "options": {"b": "", "c": null, "new": ""}}));
     }
 
     #[test]

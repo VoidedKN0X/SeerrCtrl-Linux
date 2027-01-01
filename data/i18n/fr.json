@@ -1038,5 +1038,10 @@
 "Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
 "Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé.",
 "Reset sliders?": "Réinitialiser les carrousels ?",
-"The Discover page goes back to how Seerr set it up at the start, for everyone on this server. Sliders you added are deleted.": "La page Découvrir redevient telle que Seerr l'avait configurée au départ, pour tout le monde sur ce serveur. Les carrousels que vous avez ajoutés sont supprimés."
+"The Discover page goes back to how Seerr set it up at the start, for everyone on this server. Sliders you added are deleted.": "La page Découvrir redevient telle que Seerr l'avait configurée au départ, pour tout le monde sur ce serveur. Les carrousels que vous avez ajoutés sont supprimés.",
+"Sign in with username and password": "Se connecter avec nom d'utilisateur et mot de passe",
+"Sign in with an access token": "Se connecter avec un jeton d'accès",
+"Pushbullet access token": "Jeton d'accès Pushbullet",
+"Pushover application token": "Jeton d'application Pushover",
+"Pushover user key": "Clé utilisateur Pushover"
 }
