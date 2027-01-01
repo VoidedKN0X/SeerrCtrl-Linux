@@ -64,6 +64,16 @@ pub fn lang() -> &'static str {
     language()
 }
 
+/// `v` with one decimal, written as in the phone's language: "7.5", or "7,5" in Dutch, French and German.
+pub fn decimal(v: f64) -> String {
+    with_mark(v, lang())
+}
+
+fn with_mark(v: f64, lang: &str) -> String {
+    let s = format!("{v:.1}");
+    if lang == "en" { s } else { s.replace('.', ",") }
+}
+
 /// A date in the phone's language: GLib's %a, %A, %b and %B come from the C library, which on
 /// postmarketOS (musl) only knows English, so the names come from here.
 pub fn format_date(d: &gtk::glib::DateTime, fmt: &str) -> String {

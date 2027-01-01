@@ -144,7 +144,7 @@ pub fn human_bytes(bytes: i64) -> String {
         v /= 1024.0;
         i += 1;
     }
-    format!("{v:.1} {}", units[i])
+    format!("{} {}", crate::i18n::decimal(v), units[i])
 }
 
 /// A film's running time in short units: "1h 45m", "50m" ("1 u 45 min" etc. per language).

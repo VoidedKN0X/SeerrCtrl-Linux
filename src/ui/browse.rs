@@ -217,7 +217,7 @@ pub fn filter_sheet(tv: bool, current: Vec<(String, String)>, apply: impl Fn(Vec
     rb.set_value(vb);
     let upd_r = {
         let (l, a, b) = (rating_label.clone(), ra.clone(), rb.clone());
-        move || l.set_text(&f("TMDB rating: {a0}–{a1}", &[("a0", &format!("{:.1}", a.value()) as &dyn std::fmt::Display), ("a1", &format!("{:.1}", b.value()) as &dyn std::fmt::Display)]))
+        move || l.set_text(&f("TMDB rating: {a0}–{a1}", &[("a0", &crate::i18n::decimal(a.value()) as &dyn std::fmt::Display), ("a1", &crate::i18n::decimal(b.value()) as &dyn std::fmt::Display)]))
     };
     upd_r();
     let u = upd_r.clone();

@@ -179,6 +179,11 @@ fn number(text: &str, whole: bool) -> Option<Value> {
     t.replace(',', ".").parse::<f64>().ok().filter(|x| !whole && x.is_finite()).map(Value::from)
 }
 
+/// A port field takes 1 to 65535 only (an empty one is the server's to judge: some may be empty).
+fn port_right(key: &str, v: &Value) -> bool {
+    !(key == "port" || key.ends_with("Port")) || v.is_null() || v.as_i64().is_some_and(|n| (1..=65535).contains(&n))
+}
+
 /// Every field of the form (or of the object at `prefix`) as inputs, grouped like settings.
 pub fn fields(form: &Rc<Form>, spec: &Spec, prefix: &str) -> gtk::Box {
     let out = gtk::Box::new(gtk::Orientation::Vertical, 18);
@@ -330,9 +335,10 @@ fn field(form: &Rc<Form>, spec: &Spec, group: &adw::PreferencesGroup, path: &str
             let row = adw::EntryRow::builder().title(label).text(text).input_purpose(gtk::InputPurpose::Number).sensitive(!ro).build();
             crate::ui::hint::fits(&row);
             let form = form.clone();
+            let name = key.to_string();
             let whole = forced == "int" || raw.as_f64().is_some_and(|n| n.fract() == 0.0);
             row.connect_changed(move |e| {
-                let v = number(&e.text(), whole);
+                let v = number(&e.text(), whole).filter(|v| port_right(&name, v));
                 form.mark(&p, e, v.is_some());
                 if let Some(v) = v {
                     form.set(&p, v);
@@ -433,6 +439,13 @@ mod tests {
         }
         for wrong in ["12x", "1,2,3", "inf", "NaN"] {
             assert_eq!(number(wrong, false), None, "{wrong}");
+        }
+    }
+
+    #[test]
+    fn a_port_is_one_to_65535() {
+        for (key, v, right) in [("port", json!(1), true), ("smtpPort", json!(65535), true), ("port", json!(65536), false), ("smtpPort", json!(0), false), ("port", json!(-1), false), ("port", Value::Null, true), ("timeout", json!(70000), true)] {
+            assert_eq!(port_right(key, &v), right, "{key} {v}");
         }
     }
 }

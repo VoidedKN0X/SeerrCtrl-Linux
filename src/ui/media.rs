@@ -514,7 +514,7 @@ fn ratings_row(d: &Value, ratings: Option<&Value>) -> gtk::Widget {
         row.append(&rating_chip(t("🍿 Audience"), &format!("{s}%"), rt_.s("url")));
     }
     if let Some(s) = imdb.d("criticsScore") {
-        row.append(&rating_chip("IMDb", &format!("{s:.1}"), imdb.s("url")));
+        row.append(&rating_chip("IMDb", &crate::i18n::decimal(s), imdb.s("url")));
     }
     let s = gtk::ScrolledWindow::new();
     s.set_vscrollbar_policy(gtk::PolicyType::Never);

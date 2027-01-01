@@ -730,7 +730,7 @@ fn general(_win: &Window, id: i64) -> gtk::Widget {
             let (gml, gmd, gtl, gtd) = (main.i("globalMovieQuotaLimit"), main.i("globalMovieQuotaDays"), main.i("globalTvQuotaLimit"), main.i("globalTvQuotaDays"));
             let spec = Spec::default()
                 .labels(&[
-                    ("username", t("Display name")), ("discordId", t("Discord user ID")), ("discoverRegion", t("Discover region")), ("streamingRegion", t("Streaming region")),
+                    ("username", t("Display name")), ("email", t("Email")), ("discordId", t("Discord user ID")), ("discoverRegion", t("Discover region")), ("streamingRegion", t("Streaming region")),
                     ("originalLanguage", t("Discover language")), ("movieQuotaLimit", t("Movie request limit")), ("movieQuotaDays", t("Movie limit period (days)")),
                     ("tvQuotaLimit", t("Season request limit")), ("tvQuotaDays", t("Season limit period (days)")), ("watchlistSyncMovies", t("Auto-request movies on Plex watchlist")),
                     ("watchlistSyncTv", t("Auto-request series on Plex watchlist")),

@@ -60,7 +60,7 @@ pub fn section_page(win: &Window, section: &str) -> adw::NavigationPage {
         "users" => users_settings(),
         "network" => settings_form(t("Network settings"), "/settings/network", network_spec(), false, false),
         "mediaserver" => media_server(),
-        "metadata" => settings_form(t("Metadata"), "/settings/metadatas", Spec::default(), true, false),
+        "metadata" => settings_form(t("Metadata"), "/settings/metadatas", Spec::default().labels(&[("tv", t("Series")), ("anime", t("Anime"))]), true, false),
         "tautulli" => settings_form(t("Tautulli"), "/settings/tautulli", Spec::default().labels(&[("urlBase", t("URL base")), ("externalUrl", t("External URL"))]), false, false),
         "services" => services(win),
         "notifications" => agents_page(win),
@@ -301,7 +301,11 @@ fn media_server() -> adw::NavigationPage {
                         Ok(l) => {
                             for lib in &l {
                                 let name = lib.s("name").unwrap_or_default();
-                                let kind = lib.s("type").map(|t| js::humanize(&t)).unwrap_or_default();
+                                let kind = match lib.s("type").as_deref() {
+                                    Some("movie") => t("Movies").to_string(),
+                                    Some("show" | "tv") => t("Series").to_string(),
+                                    k => k.map(js::humanize).unwrap_or_default(),
+                                };
                                 let id = lib.s("id").unwrap_or_default();
                                 let row = adw::SwitchRow::builder().title(glib::markup_escape_text(&name)).subtitle(kind).active(lib.b("enabled")).build();
                                 let (pp, group) = (poll2.clone(), libs.downgrade());
