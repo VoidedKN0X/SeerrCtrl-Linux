@@ -4,6 +4,14 @@ What changed in each release of SeerrCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SeerrCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.39 (2027-01-01)
+
+**Services and notifications**
+- Radarr and Sonarr servers that were added with an older Seerr now show the switches "Enable scan", "Don't search on add" and "Tag requests with the user" too. Before, they were missing there
+- Four settings of the notification agents had a name made from their English key. They now have a proper name in every language: "Notification role ID", "Notification language", "Use the recipient's language" and "Use the public Seerr logo"
+
+Seen on a PC with the phone's system, with a made-up server, and what it was sent: an old entry saved with and without touching the switches; the Discord and e-mail pages in German and French, and Discord in Dutch in twice the text size; 37 pages in German and French on a screen of 360 points. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and two more locked starts. Not seen on the phone itself: these pages
+
 ## v1.0.38 (2027-01-01)
 
 **Fixed:** **Settings that Seerr leaves out of its answer while they are empty can now be filled in.** They were missing from the app's pages: the user and password of the mail server and its PGP key, the name and picture of the Discord bot, the sign-in for ntfy, the authorization header of the webhook, the anime profile, folder and tags of a Sonarr server, the address base and external address of Radarr, Sonarr and Tautulli, and your own Pushbullet and Pushover tokens. They are only sent once something is typed there.

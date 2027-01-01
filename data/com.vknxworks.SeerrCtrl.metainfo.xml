@@ -90,6 +90,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.39" date="2027-01-01">
+      <url type="details">https://github.com/VoidedKN0X/SeerrCtrl-Linux/releases/tag/v1.0.39</url>
+    </release>
     <release version="1.0.38" date="2027-01-01">
       <description>
         <p>Settings that Seerr leaves out of its answer while they are empty can now be filled in. They were missing from the app's pages: the user and password of the mail server and its PGP key, the name and picture of the Discord bot, the sign-in for ntfy, the authorization header of the webhook, the anime profile, folder and tags of a Sonarr server, the address base and external address of Radarr, Sonarr and Tautulli, and your own Pushbullet and Pushover tokens. They are only sent once something is typed there.</p>
