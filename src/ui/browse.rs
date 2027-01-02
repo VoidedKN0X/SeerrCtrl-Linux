@@ -208,6 +208,7 @@ pub fn filter_sheet(tv: bool, current: Vec<(String, String)>, apply: impl Fn(Vec
     col.append(&rt_label);
     col.append(&rt_a);
     col.append(&rt_b);
+    [&rt_a, &rt_b].into_iter().for_each(crate::ui::slider::stays);
     let va = get(&current, "voteAverageGte").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0);
     let vb = get(&current, "voteAverageLte").and_then(|v| v.parse::<f64>().ok()).unwrap_or(10.0);
     let rating_label = util::label("", &["caption-heading", "dim-label"]);
@@ -226,6 +227,7 @@ pub fn filter_sheet(tv: bool, current: Vec<(String, String)>, apply: impl Fn(Vec
     col.append(&rating_label);
     col.append(&ra);
     col.append(&rb);
+    [&ra, &rb].into_iter().for_each(crate::ui::slider::stays);
     let votes = gtk::Entry::builder().input_purpose(gtk::InputPurpose::Digits).text(get(&current, "voteCountGte").unwrap_or_default()).build();
     col.append(&util::labelled(t("Minimum number of votes"), &votes));
     let providers: Rc<RefCell<Vec<i64>>> = Rc::new(RefCell::new(get(&current, "watchProviders").map(|g| g.split(['|', ',']).filter_map(|x| x.parse().ok()).collect()).unwrap_or_default()));

@@ -717,7 +717,7 @@ async fn listen(endpoint: &str, tx: &async_channel::Sender<PushMsg>) {
     let mut backoff = 5u64;
     loop {
         let url = format!("{endpoint}/json");
-        let res = reqwest::Client::builder().user_agent(api::USER_AGENT).https_only(endpoint.starts_with("https://")).connect_timeout(std::time::Duration::from_secs(20)).build().map(|c| c.get(&url).send());
+        let res = reqwest::Client::builder().referer(false).user_agent(api::USER_AGENT).https_only(endpoint.starts_with("https://")).connect_timeout(std::time::Duration::from_secs(20)).build().map(|c| c.get(&url).send());
         let ok = match res {
             Ok(fut) => match fut.await {
                 Ok(resp) if resp.status().is_success() => {
@@ -800,7 +800,7 @@ fn start_push(on: bool) {
 /// Posts a test to the push address, like Seerr's webhook will. True when the ntfy server took it.
 pub async fn send_test(endpoint: String) -> bool {
     let body = json!({"app": "SeerrCtrl", "notification_type": PUSH_TEST}).to_string();
-    let c = match reqwest::Client::builder().user_agent(api::USER_AGENT).timeout(std::time::Duration::from_secs(15)).build() {
+    let c = match reqwest::Client::builder().referer(false).user_agent(api::USER_AGENT).timeout(std::time::Duration::from_secs(15)).build() {
         Ok(c) => c,
         Err(_) => return false,
     };

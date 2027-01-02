@@ -197,7 +197,10 @@ pub fn issue_page(win: &Window, id: i64) -> adw::NavigationPage {
         let mine = i.o("createdBy").i("id") == session::user_id();
         let can_manage = session::can(&[perm::MANAGE_ISSUES]) || mine;
         d2.set_visible(can_manage);
-        render_issue(&w, &i, can_manage, rl.borrow().clone().unwrap_or_else(|| Rc::new(|_| {})))
+        let page = render_issue(&w, &i, can_manage, rl.borrow().clone().unwrap_or_else(|| Rc::new(|_| {})));
+        // (Or the comment box lies below the window's edge with the keyboard open.)
+        crate::ui::room::gives(w.widget(), &page);
+        page.upcast()
     });
     reload.replace(Some(r.clone()));
     // The closure holds itself through reload: let go of it when the screen closes (release.rs).
@@ -236,7 +239,7 @@ pub fn issue_page(win: &Window, id: i64) -> adw::NavigationPage {
     p
 }
 
-fn render_issue(win: &Window, i: &Value, can_manage: bool, reload: Rc<dyn Fn(bool)>) -> gtk::Widget {
+fn render_issue(win: &Window, i: &Value, can_manage: bool, reload: Rc<dyn Fn(bool)>) -> gtk::ScrolledWindow {
     let id = i.i("id");
     let col = util::vbox(12);
     util::margins(&col, 16, 16, 24);
@@ -279,7 +282,7 @@ fn render_issue(win: &Window, i: &Value, can_manage: bool, reload: Rc<dyn Fn(boo
     for c in i.a("comments") {
         col.append(&comment(c, reload.clone()));
     }
-    util::scroll(&util::clamp(&col)).upcast()
+    util::scroll(&util::clamp(&col))
 }
 
 fn comment(c: &Value, reload: Rc<dyn Fn(bool)>) -> gtk::Widget {

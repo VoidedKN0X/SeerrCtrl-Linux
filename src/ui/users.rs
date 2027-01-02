@@ -675,7 +675,9 @@ pub fn user_settings(win: &Window, id: i64) -> adw::NavigationPage {
         stack.add_titled(&permissions(id, me), Some("permissions"), t("Permissions"));
     }
     let col = util::vbox(0);
-    col.append(&util::chip_row(&stack_chips(&stack)));
+    let chips = util::chip_row(&stack_chips(&stack));
+    crate::ui::room::only_with(win.widget(), &chips);
+    col.append(&chips);
     col.append(&stack);
     util::page(if me { t("Account settings") } else { t("User settings") }, &col).0
 }

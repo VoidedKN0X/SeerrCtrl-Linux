@@ -73,6 +73,8 @@ pub fn other_client() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     C.get_or_init(|| {
         reqwest::Client::builder()
+            // (No Referer: after a redirect it would give the full address here to the other server.)
+            .referer(false)
             .user_agent(USER_AGENT)
             .https_only(true)
             .connect_timeout(std::time::Duration::from_secs(15))
@@ -220,6 +222,7 @@ impl Api {
         let build = |changes: bool| -> Result<reqwest::Client> {
             let base_origin = origin(&s.base);
             let mut b = reqwest::Client::builder()
+                .referer(false)
                 .user_agent(USER_AGENT)
                 .connect_timeout(std::time::Duration::from_secs(15))
                 .timeout(std::time::Duration::from_secs(45))

@@ -2,6 +2,9 @@
 //! SeerrCtrl for Linux phones: discover, request and manage movies and series on your Seerr
 //! (Jellyseerr, Overseerr) server, on GTK4/libadwaita.
 
+// (zbus 6.12 nests its types deeper than the compiler follows by default.)
+#![recursion_limit = "256"]
+
 /// A test or debug hook from the environment (`<APP>_TAB`, …): only in builds with the
 /// `testhooks` feature; release builds don't read (or contain) them.
 #[macro_export]
